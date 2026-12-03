@@ -1,90 +1,192 @@
-# Published coefficient 31/10: construction and proof
+# No ports in some prime field gives every log exponent below 1/2 (unscored conditional lemma)
 
-This applies the cited LY-full, BK-preprint and Shoup-preprint results; it claims no new theorem. Source versions, locators and hashes are listed below.
+**Scope.** This submission makes one unscored string claim. It has no `bound.json`, no coefficient or exponent
+pair, and no lane or global endpoint. The claim is **explicitly conditional**. Its hypothesis is that, for some
+prime `p`, the Hadamard spectral spaces of the field `F_p` have no ports. This submission does not prove or
+assume that hypothesis outright, and it claims no unconditional circuit lower bound.
 
-## Fixed total family
+**Sources.** All sources are OpenAI preprints dated November 24, 2026, taken from github.com/openai/math at
+revision `3344da59991ed94f9ba711217b29c1d760badfa6`:
 
-Set f_0(empty)=0. For n>=1, let k be the least prime strictly above 2*n^(3/5),
-r=ceil(n/k), t=ceil(sqrt(r)). Fix once a deterministic procedure from Section 3
-realizing Shoup-preprint Theorem 3.2, with deterministic choices fixed by that procedure,
-to produce a monic irreducible q_k over F_2 of degree k. Let K=F_2[Z]/(q_k), with
-polynomial basis 1,Z,...,Z^(k-1). This fixes a single language, not per-length advice.
+- [MM] *The matrix multiplication exponent is nine fourths*.
+- [HC] *Circuit lower bounds for Hamiltonian cycle and the permanent*.
+- [G] *Euclidean geometry in the asymptotic spectrum of tensors*.
 
-Append r*k-n zeros to x and split it into r blocks. Interpret each block in K with
-its first bit the constant coefficient; this is an injective F_2-linear map phi.
-Let pi take the constant coefficient, so pi is linear and pi(1)=1. For 1<=i<=r put
-y_i=phi_i(x)^(2^(i+1)-1). Define f_n(x)=pi(Sym_r^t(y_1,...,y_r)), where Sym_r^t
-sums the products indexed by t-element subsets. This uses the precise ascending
-powers in BK-preprint Theorem 2.2, equation (4).
+Theorem numbers follow the PDFs. The supplied files reproduce the LaTeX byte for byte, inside fenced blocks.
 
-## Uniform P and NP membership
+## 1. Statement
 
-One deterministic algorithm computes this function at all lengths. Find k by scanning
-and primality trial division, using q^5>32*n^3 for the strict threshold. Bertrand's
-bound makes k=O(n^(3/5)), so this scan is polynomial in actual input length n.
-Shoup's unconditional fixed-prime procedure is polynomial in k. Binary powering uses
-only O(i+1) field multiplications for each exponent, whose bit length is i+1.
-Field operations in the polynomial basis have polynomial bit cost.
+`C(f)` is the minimum gate count of a Li-Yang full-B2 circuit for `f`. Such a circuit has one output and
+fan-in-two gates with any of the 16 truth tables. Fan-out and depth are unrestricted, every gate counts, and
+inputs and constants are free. Logarithms are base 2.
 
-Compute the symmetric polynomial without characteristic-two division: start E_0=1
-and E_j=0 for 1<=j<=t; after reading y_i update E_j=E_j+y_i*E_(j-1) in descending
-j from min(i,t) to 1. Splitting subsets by inclusion of i proves the recurrence;
-it takes O(r*t) field operations. Output pi(E_t). Thus one polynomial-time evaluator
-A computes the total family. Use V(x,w)=1 iff w is empty and A(x)=1, with witness
-bound zero. Both directions are immediate, establishing L in P, hence NP. The
-witness is not an input to the target circuits.
+**Padded distinctness `L`.** For `w >= 1` put `n_w = 2w 2^w`. `D_w` reads `n_w` bits as `2^w` consecutive words
+of `2w` bits, and outputs 1 iff the words are pairwise distinct.
 
-## Every integer length and the lower bound
+- For input length `N < 4`, `L_N = 0`.
+- Otherwise let `w = w(N)` be the largest `w >= 1` with `n_w <= N`. This is defined because `n_1 = 4`. Then
+  `L_N` outputs `D_w` of the first `n_w` bits and ignores the rest.
 
-BK-preprint Theorem 2.2 applies to arbitrary integer input length via the injective
-map, not a divisibility assumption or a sparse subsequence. With p=2 and the above
-k,r,t,phi,pi and powers, it is nonconstant on all affine subspaces of dimension
-strictly greater than 6*n^(4/5). Set d(n)=floor(6*n^(4/5))+1. Eventually 1<=d(n)<=n
-and d(n)/n<=6*n^(-1/5)+1/n tends to zero. Zero padding is inside the theorem's
-injection; the circuit bound remains measured against n input bits.
+One pairwise-comparison algorithm decides `L` in polynomial time at every length. So `L` is in NP with the
+empty witness, although eligibility is not needed for an unscored claim.
 
-Apply LY-full Theorem 1.1 to obtain C_B2(f_n)>=(31/10)*n-o(n). The P evaluator
-establishes eligibility and places no uniformity restriction on circuits. The full
-B2 model includes all 16 binary truth tables, unbounded sharing and depth, one
-output and all input assignments; inputs/wires are not gates. The source allows
-constant nodes during substitutions and handles repeated pins and unary effects by
-normalization. Output cases must be covered; no free extra computational basis is
-assumed. Sources: LY-full Sections 1.1, 2.1, 2.4 footnotes 3–4 and Section 3.3.
+**Ports, in the form used.** This is [MM, Section 4.2] (file `src-mm.md`, MM-3). A class of Hadamard spaces
+*has ports* if it admits regular graphs of unbounded order and common bounded degree with the following
+property. For every placement of their vertices into any space of the class, the mean squared distance of two
+independent uniform vertices is at most a fixed constant times the mean squared edge length. A field *has
+ports* when its Hadamard spectral spaces have this property.
 
-## Conservative remainder, with source discrepancy retained
+Here a Hadamard spectral space over `F_p` is a complete CAT(0) space carrying spectral prices for tensors over
+`F_p` ([MM, Section 3], MM-2; [HC, Section 2], P-1). [MM] cites [G, Definition 11.1] for this notion (P-2). By
+[G]'s own remark, Definition 11.1 agrees with it through [G, Theorem 4.3]. The proof below uses only the
+Hadamard form, so Theorem 4.3 is not a premise.
 
-LY-full Corollary 3.8 bounds potential by n/2+5*d/2, while its Theorem 3.9 displays
-n/2+d in a finite expression. The finite expressions differ. The following direct derivation uses the larger
-loss from Corollary 3.8, together with Definition 3.6 and Theorem 4.1:
+**Claim.** *Suppose there is a prime `p` such that the field `F_p` has no ports, in the sense just stated: the
+class of Hadamard spectral spaces over `F_p` has no ports. Then for every rational `q` with `0 < q < 1/2` there
+is `N_q` such that `C(L_N) >= N (log N)^q` for every integer `N >= N_q`.*
 
-    delta*(n-2*d-2) <= mu <= |C|+alpha_I*n+alpha_phi*(n/2+5*d/2).
+Equivalently, by contraposition: if for some rational `0 < q < 1/2` the inequality `C(L_N) < N (log N)^q`
+holds for infinitely many `N`, then every prime field has ports in this sense.
 
-At alpha_I=48/5, alpha_Q=9/5, alpha_phi=1/5 and delta=64/5 this gives
+## 2. How the hypothesis meets each cited result
 
-    |C| >= (31/10)*n-(261/10)*d-128/5.
+Let `X_p` be the class of all Hadamard spectral spaces over `F_p`, and assume `X_p` has no ports.
 
-The loss is o(n) for the specified d. This does not re-prove the paper's long case
-analysis. The seed coefficient is exactly 31/10; no stronger remainder is asserted.
+1. **[HC, Theorem 6.1] (product theorem, `src-product.md`).** Its hypotheses are: `X_p` is a nonempty,
+   isometry-invariant class of Hadamard spaces, closed under positive rescaling, closed convex subspaces and
+   pointed ultralimits, and without ports. They hold for the following reasons.
+   - *Nonempty.* A one-point space with all prices zero is in `X_p`.
+   - *Isometry and rescaling.* Prices transport along isometries, and rescaling multiplies distances and
+     prices by the same factor (P-1, "One can rescale the metric and all prices by a common positive factor").
+   - *Closed convex subspaces.* A closed convex subset of a Hadamard space is Hadamard. Prices on finite subsets
+     are restricted unchanged.
+   - *Pointed ultralimits.* An ultralimit of CAT(0) spaces is a complete CAT(0) space (Bridson-Haefliger,
+     Chapter II.3, Corollary 3.10 and Chapter I.5). The prices pass to the limit by [G, Section 2 "Limits of
+     spectral spaces"] (P-3), using the transport bound (price:transport) and
+     `diam <= delta <= tree sum` (P-1).
 
-## Exact arithmetic and the unchanged LP
+   The conclusion is a nonempty subclass `M` with the same closure properties, no ports, and closure under
+   finite `l2` products. [MM, Lemma 4.1] invokes exactly this.
+2. **[HC, Corollary 5.2] (pair laws on a graph, `src-entropy.md`).** It needs "a class of Hadamard spaces
+   without ports" and the energy comparison `E_mu(f) <= beta E_alpha(f)` for placements in that class. [MM,
+   Lemma 4.1] applies it to `M` with `beta = beta_nu`, and the comparison holds by the definition of `beta_nu`
+   (MM-3).
+3. **Price bound inside [MM, Lemma 4.1].** For a network over `F_p` placed in a space of `M`, the wires supply
+   the exterior tensor by restriction. This is the network price bound stated after [HC, Lemma 2.1] (P-1),
+   which uses monotonicity and additivity of spectral points ([MM, Section 3], MM-2). So the sum of
+   destination distances is at most the sum of internal edge lengths, giving `r E_mu d <= m E_alpha d`.
+   Everything stays over the field `F_p` of the hypothesis, so no field comparison ([G, Lemma 2.3]) is used.
 
-The six terms bounding delta-alpha_I in LY-full Theorem 4.1 are
+## 3. Lemma A: from a circuit to a network over any field
 
-    alpha_I/3, 2-2*phi+Q, 4-4*phi, 3+phi, 5-Q, (5-2*phi+Q)/2.
+*Let `k` be any field and `f : {0,1}^m -> {0,1}` nonconstant. Then the 0/1 table of `f` over `k` has a
+trivalent network of volume at most `5 C(f) + 3m + 5`.* Volume counts vertices plus all wires, with one wire for
+each exterior index ([MM, Section 2.1], MM-1).
 
-At the published point they are 16/5,17/5,16/5,16/5,16/5,16/5. The admissibility
-conditions include 0<=Q<=alpha_I and 0<=phi<=1/2. The coefficient is
-c=delta-alpha_I-phi/2=31/10. The declared optional checker inputs verify this arithmetic using exact fractions.
+*Proof.* Start from a circuit with `C(f)` gates.
 
-Writing u=delta-alpha_I, combine u<=3+phi, u<=5-Q and
-u<=(5-2*phi+Q)/2 with weights 7/10,1/10,1/5. They sum to
-u<=31/10+phi/2, hence c<=31/10 for this unchanged LP. The feasible point attains
-it. Retuning this LP alone cannot advance the record; the certificate is not a
-barrier to another proof. Passing the LP checker certifies only these arithmetic
-claims, not the full circuit theorem, NP construction or exhaustive case analysis.
+- **Normalize.** Substitute constants into the truth tables. A gate with one constant pin becomes a gate of its
+  other pin, read on both pins. A gate that becomes constant is deleted, and its value is substituted onward.
+  Then delete every gate that is unused and is not the output, and repeat. The result computes `f` with
+  `s <= C(f)` gates and no constants. Because `f` is nonconstant, the output is a gate or an input.
+- **Consumers.** A consumer is a gate pin, counted separately even when both pins read the same signal, or the
+  output designation. There are `2s + 1` consumers. Signal `z` has `d_z` consumers, and only inputs can have
+  `d_z = 0`.
+- **The network.**
+  1. Each gate `c = g(a,b)` becomes a ternary vertex with table `[c = g(a,b)]`.
+  2. Each signal with `d_z >= 2` gets a tree of `d_z - 1` ternary equality vertices.
+  3. The output consumer becomes a unary vertex `[c = 1]`.
+  4. Each unused input gets a unary all-ones vertex.
 
-## Sources
+  Each input index is an exterior bit.
+- **Counting.** `sum over d_z >= 2 of (d_z - 1) = s + 1 - m + Z`, where `Z <= m` is the number of unused inputs.
+  So the vertex count is `v = 2s + 2 - m + 2Z <= 2s + m + 2`. With `i` internal wires, `2i + m <= 3v`, so the
+  volume is `v + i + m <= (5v + m)/2 <= 5s + 3m + 5`.
+- **Exactness.** For each exterior assignment, induction in topological order shows that only the true
+  evaluation has a nonzero product, and that product is `[f(x) = 1]`. Entries are 0 or 1, so this holds in
+  every characteristic.
 
-- LY-full: ECCC TR21-023, front-page date 2021-02-20; Theorem 1.1 p.2; Sections 1.1,2.1,2.4; Definition 3.6, Corollary 3.8 pp.14–15; Theorem 4.1 pp.18–19; https://eccc.weizmann.ac.il/report/2021/023/download/; SHA256 4530cbaf38f0f9a09704e94f7d1f57109895b71b92d0752a285e07d1109a4062
-- BK-preprint: Author preprint 2010-03-12; Theorem 2.2, equation (4), printed pp.6–7 (PDF pp.7–8); https://sites.math.rutgers.edu/~sk1233/affine-disperser.pdf; SHA256 922c9a7d3ed8a5b1ceb07056d9a515043cc7e029d12a9529934d7b60a4d9cfbf
-- Shoup-preprint: Author preprint 1989-01-31; Section 3, Theorem 3.2, printed p.3 and fixed-prime consequence; https://www.shoup.net/papers/detirred.pdf; SHA256 00590fb8f0717338530b067626428781991edb840fb74c37cf846f07f50e0644
+This is the construction quoted in MM-1 (proof of [MM, Proposition 2.3]: "use the zero-one table of each gate,
+copy bits at fan-outs with equality tables, and pin the output to one"). QED
+
+## 4. Lemma B: no ports gives every exponent below 1/2 for `D_w` (t = 1 case of [MM, Sections 4.1-4.2])
+
+*Let the prime field `k = F_p` have no ports in the sense of Section 1. For every fixed `0 < sigma < 1/2` there
+is `w_0` such that `vol_k(D_w) > n_w w^sigma` for every `w >= w_0`.*
+
+*Proof.* I check each step of MM-3 at `t = 1`. Put `h = w - 1` and `N = 2^h`, so `n_w = 2w 2^w = 4N(h+1)`.
+
+1. **Tagged permutations from two distinctness tests ([MM, Section 4.1]).** Let `V` be the volume of a network
+   for `D_w`.
+   - *First test.* The `2N` words are `(0, j_i, 0^{h+1})` and the fixed words `(1, j, 0^{h+1})`, all of length
+     `2w`. The test passes iff the tags `j_i` form a permutation `pi`.
+   - *Second test.* The first `N` words are `(j_i, 0, x_i, 0)`. At address `j` in the second half there is a
+     summed selector bit. It chooses between the reserve word `(j, 1, 0^h, 0)` with weight `+1` and the
+     comparison word `(j, 0, y_j, 0)` with weight `-1`. Its value is
+     `prod_j (1 - [x_{pi^{-1}(j)} != y_j]) = prod_j [x_{pi^{-1}(j)} = y_j]` in every characteristic. In
+     characteristic 2, `-1 = +1`, and the factorization is unchanged.
+   - *Extra volume.* Copying each of the `Nh` tag bits into both tests takes `O(Nh)` equality vertices. Each
+     of the `N` selector bits is fanned to the `2w` positions of its word through `O(w)` multiplexing and
+     equality vertices, plus one weight vertex. The `O(Nw)` constant positions are pinned by unary vertices.
+     All of this has volume `O(Nh)`.
+
+   So `Tag(h,h)` has a network of volume at most `2V + c_1 N h`, with `c_1` absolute.
+2. **Pin the tags.** Pin the tags to a permutation `pi` by attaching unary pin vertices (or absorbing them into
+   the adjacent tables). This adds at most `Nh` to the size, which is absorbed into `c_1`. The pinned network
+   realizes the `r = Nh` independent payload wires joining bit `b` of `x_i` to bit `b` of `y_{pi(i)}`. Under
+   a uniform `pi`, each payload input bit has a uniform destination among `N` output positions. So [MM,
+   Lemma 4.1] applies with `q = N`.
+3. **[MM, Lemma 4.1] (uniform destinations).** With no ports (Section 2), the topology has size at least
+   `c_2 r sqrt(log q)` for all large `q`, where `c_2 > 0` is a constant. Its proof in MM-3 uses the premises
+   checked in Section 2. It also uses compactness of the table set `K` (via the ultralimit closure) and of the
+   laws `nu <= 2 mu`, together with a bilinear minimax theorem on compact convex sets (von Neumann/Sion).
+4. **Conclude.** Size and volume agree up to an absolute factor for trivalent networks (MM-1). So
+   `2V + c_1 N h >= c_3 N h^{3/2}` for some `c_3 > 0`, and `V >= (c_3/2) N h^{3/2} - (c_1/2) N h`. With
+   `n_w = 4N(h+1)` and `h >= w/2`, for large `w` this gives
+   `V >= (c_3/16) n_w w^{1/2} - c_1 n_w/8 > n_w w^sigma` whenever `sigma < 1/2`. This is the conclusion of
+   [MM, Section 4.2]: "this proves (2.2) for any fixed `0 < sigma < 1/2` and all sufficiently large `w`". QED
+
+## 5. Lemma C: every length
+
+*If `vol_k(D_w) > n_w w^sigma` for all `w >= w_0`, for some field `k` and fixed `sigma > 0`, then for every
+`0 < q < sigma` there is `N_q` with `C(L_N) >= N (log N)^q` for all `N >= N_q`.*
+
+*Proof.*
+
+- **Reduce to `D_w`.** Fix `N` and `w = w(N)`. As `N -> infinity`, `w(N) -> infinity`. Fixing the ignored
+  suffix to 0 and substituting constants turns a circuit for `L_N` into one for `D_w` with no more gates. So
+  `C(L_N) >= C(D_w)`.
+- **Apply Lemma A.** `D_w` is nonconstant, so Lemma A with `m = n_w` gives
+  `C(D_w) >= (n_w w^sigma - 3 n_w - 5)/5`.
+- **Compare `n_w` with `N`.** Maximality of `w` gives `N < n_{w+1} = n_w 2(w+1)/w <= 4 n_w`, so `n_w > N/4`.
+  Since `w + 1 <= 2^w`, also `N < n_{w+1} <= 2^{2w+2}`, so `w > (log N)/2 - 1 >= (log N)/3` once
+  `log N >= 6`.
+- **Conclude.** For large `N` (so that `w^sigma >= 3`), `C(L_N) >= (N/20)((log N/3)^sigma - 3) - 1`. Divide by
+  `N (log N)^q`. The ratio is at least `(1/20) 3^{-sigma} (log N)^{sigma-q} - 3/20 - 1/N`, which tends to
+  infinity because `sigma > q`. So it exceeds 1 for all `N >= N_q`. QED
+
+## 6. Proof of the Claim
+
+Let `F_p` have no ports and fix rational `0 < q < 1/2`. Put `sigma = (q + 1/2)/2`, so that `q < sigma < 1/2`.
+Lemma B gives `vol_{F_p}(D_w) > n_w w^sigma` for all large `w`. Lemma A holds over `F_p`, as over every field,
+and Lemma C then gives `C(L_N) >= N (log N)^q` for all `N >= N_q`. QED
+
+## 7. Premises and where they are supplied
+
+| premise | status |
+| --- | --- |
+| Price axioms; monotonicity and additivity; network price bound; (price:transport); `diam <= delta <= tree` | proved in MM-2 and P-1 |
+| Prices pass to metric completions and pointed ultralimits | proved in P-3 ([G] "Limits of spectral spaces"; its `eq:move` and `eq:span-price` are P-1's (price:transport) and the tree bound) |
+| [HC, Theorem 6.1] product theorem | complete proof in `src-product.md`. Its internal steps: `prod:power-obstruction` uses [HC, Theorems 4.2 and 5.1] (`src-entropy.md`), Hoory-Linial-Wigderson expanders of every large order, and a noise-contraction estimate proved inline. `prod:extract` uses finite Ramsey and the Gram lemma proved inline. `prod:midextend` and the Zorn minimality step reuse the iteration of Theorem 4.2. |
+| [HC, Corollary 5.2], Theorems 4.2 and 5.1 | complete proofs in `src-entropy.md` (Mendel-Naor nonlinear spectral calculus and Sturm barycenters cited as standard) |
+| [MM, Lemma 4.1], the two-test construction, and the Section 4.2 conclusion | complete in MM-3 |
+| Standard facts | Bridson-Haefliger II.2.9-2.11 (flat quadrilateral) and I.5 / II.3 (ultralimits of CAT(0) spaces); closed convex subsets of Hadamard spaces are Hadamard; bilinear minimax (von Neumann/Sion); finite Ramsey; Zorn; Cover-Thomas entropy identities |
+| Not used | [MM, Section 4.3] (ports case); [HC, Part II], including Theorem 12.1; [G] descent and compressor; [G, Theorem 4.3] (curvature) and [G, Lemma 2.3]; Zariski closedness, joint convexity and Lemma price:diagonal in P-1 |
+
+## 8. Remarks (commentary, not premises)
+
+- **No explicit threshold.** `N_q` depends on the uncomputed constant `c_2` of [MM, Lemma 4.1]. That is
+  harmless for an eventual statement with `q < sigma`.
+- **Context for the conditional form.** In the ports case, [MM, Section 4.3] obtains `sigma` from the descent
+  constant of [G, Proposition 14.1], for which the author found no explicit lower bound. That is why this
+  lemma is conditional and unscored.
