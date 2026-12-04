@@ -1,90 +1,53 @@
-# Published coefficient 31/10: construction and proof
+# A full-B2 gate bound for a uniform prefix language
 
-This applies the cited LY-full, BK-preprint and Shoup-preprint results; it claims no new theorem. Source versions, locators and hashes are listed below.
+For one fixed total Boolean language in P, we prove that at every sufficiently large integer length N,
 
-## Fixed total family
+    C_B2(F_N) >= (7/2)N - (333/10)N^(3/4).
 
-Set f_0(empty)=0. For n>=1, let k be the least prime strictly above 2*n^(3/5),
-r=ceil(n/k), t=ceil(sqrt(r)). Fix once a deterministic procedure from Section 3
-realizing Shoup-preprint Theorem 3.2, with deterministic choices fixed by that procedure,
-to produce a monic irreducible q_k over F_2 of degree k. Let K=F_2[Z]/(q_k), with
-polynomial basis 1,Z,...,Z^(k-1). This fixes a single language, not per-length advice.
+N counts every input bit. The algebraic and circuit arguments are supplied in `disperser.md` and `elimination.md` respectively.
 
-Append r*k-n zeros to x and split it into r blocks. Interpret each block in K with
-its first bit the constant coefficient; this is an injective F_2-linear map phi.
-Let pi take the constant coefficient, so pi is linear and pi(1)=1. For 1<=i<=r put
-y_i=phi_i(x)^(2^(i+1)-1). Define f_n(x)=pi(Sym_r^t(y_1,...,y_r)), where Sym_r^t
-sums the products indexed by t-element subsets. This uses the precise ascending
-powers in BK-preprint Theorem 2.2, equation (4).
+## One algorithm defining the language
 
-## Uniform P and NP membership
+At N=0 return 0. Otherwise let B be the least positive integer with B^2 >= 2N and let k be the least prime at least B. Return 0 if N<=k. Set m=N-k, r=ceil(m/k), t=ceil(sqrt(r)). Return 0 if t>=r. Let p be the least prime at least r. Read the first k bits as the coefficients, in order of increasing degree, below the leading term of a monic degree-k polynomial Q over F_2. Return 0 if Q is reducible. In the polynomial basis of K=F_2[Z]/Q, interpret the remaining m bits as r consecutive k-bit blocks after appending rk-m zero bits at the right. The first bit in each block is its constant coefficient. Write the resulting field elements as a_1,...,a_r.
 
-One deterministic algorithm computes this function at all lengths. Find k by scanning
-and primality trial division, using q^5>32*n^3 for the strict threshold. Bertrand's
-bound makes k=O(n^(3/5)), so this scan is polynomial in actual input length n.
-Shoup's unconditional fixed-prime procedure is polynomial in k. Binary powering uses
-only O(i+1) field multiplications for each exponent, whose bit length is i+1.
-Field operations in the polynomial basis have polynomial bit cost.
+For a set I of t distinct indices from 1,...,r write S(I) for the ordinary integer sum of its indices. Include I if p divides S(I), in which case put h(I)=2t+2-S(I)/p. Return the constant coefficient of the field element
 
-Compute the symmetric polynomial without characteristic-two division: start E_0=1
-and E_j=0 for 1<=j<=t; after reading y_i update E_j=E_j+y_i*E_(j-1) in descending
-j from min(i,t) to 1. Splitting subsets by inclusion of i proves the recurrence;
-it takes O(r*t) field operations. Output pi(E_t). Thus one polynomial-time evaluator
-A computes the total family. Use V(x,w)=1 iff w is empty and A(x)=1, with witness
-bound zero. Both directions are immediate, establishing L in P, hence NP. The
-witness is not an input to the target circuits.
+    sum_(included I) product_(i in I) a_i^(2^h(I)-1).
 
-## Every integer length and the lower bound
+The empty sum is zero. These rules define the output on all strings. Only the proof fixes a prefix. The evaluator reads the prefix from its input.
 
-BK-preprint Theorem 2.2 applies to arbitrary integer input length via the injective
-map, not a divisibility assumption or a sparse subsequence. With p=2 and the above
-k,r,t,phi,pi and powers, it is nonconstant on all affine subspaces of dimension
-strictly greater than 6*n^(4/5). Set d(n)=floor(6*n^(4/5))+1. Eventually 1<=d(n)<=n
-and d(n)/n<=6*n^(-1/5)+1/n tends to zero. Zero padding is inside the theorem's
-injection; the circuit bound remains measured against n input bits.
+## Prefix existence, verification and uniformity
 
-Apply LY-full Theorem 1.1 to obtain C_B2(f_n)>=(31/10)*n-o(n). The P evaluator
-establishes eligibility and places no uniformity restriction on circuits. The full
-B2 model includes all 16 binary truth tables, unbounded sharing and depth, one
-output and all input assignments; inputs/wires are not gates. The source allows
-constant nodes during substitutions and handles repeated pins and unary effects by
-normalization. Output cases must be covered; no free extra computational basis is
-assumed. Sources: LY-full Sections 1.1, 2.1, 2.4 footnotes 3–4 and Section 3.3.
+In an algebraic closure of F_2 the polynomial Z^(2^k)-Z has 2^k distinct roots by its derivative. They form a field, being closed under addition, multiplication and inversion of nonzero elements. Squaring permutes them and its k-th iterate is the identity. Each orbit gives an irreducible polynomial over F_2 by taking the product of its linear factors. The coefficients are fixed by squaring, and a factor over F_2 would have to comprise a union of orbits. Thus this squarefree polynomial factors into irreducibles of degrees 1 and k since k is prime. There are only two degree-one roots, so a degree-k irreducible exists. Conversely, for any monic irreducible Q of degree k the quotient is a field with 2^k elements, all satisfying u^(2^k)=u by the finite multiplicative group order. Hence any such Q divides Z^(2^k)-Z.
 
-## Conservative remainder, with source discrepancy retained
+It follows that a monic degree-k prefix passes exactly when Z^(2^k)=Z modulo Q and gcd(Q,Z^2+Z)=1. The latter excludes both linear factors, leaving a single irreducible of degree k. Perform the first test by k modular squarings and the second by polynomial Euclid. Compute B and t by integer square comparisons, and both least primes by scanning and trial division. Bertrand's theorem gives polynomial bounds on these scans. Field operations use polynomial representatives of degree less than k and take polynomial time.
 
-LY-full Corollary 3.8 bounds potential by n/2+5*d/2, while its Theorem 3.9 displays
-n/2+d in a finite expression. The finite expressions differ. The following direct derivation uses the larger
-loss from Corollary 3.8, together with Definition 3.6 and Theorem 4.1:
+To evaluate the sum, loop over s=1,...,t. Every included support occurs in one of these classes because 0<S(I)<=tr<=tp. In class s use h=2t+2-s and compute y_i=a_i^(2^h-1) by binary powering in O(h) field operations per block. Maintain entries E[c,j] for 0<=c<=t and 0<=j<=sp, initially zero except E[0,0]=1. When adding block i, for c from t down to 1 and each j>=i up to sp, add y_i E[c-1,j-i] to E[c,j]. After block i the entry is the sum of products on c-element subsets of the first i indices of ordinary sum j. Splitting those subsets by membership of i proves the invariant, including when a class is empty. Add E[t,sp] to the output accumulator and start a fresh table for the next class. All loop bounds and table sizes are polynomial in N. The empty-witness verifier accepts precisely when the witness is empty and the evaluator returns 1. No witness is presented to a circuit.
 
-    delta*(n-2*d-2) <= mu <= |C|+alpha_I*n+alpha_phi*(n/2+5*d/2).
+## The restricted payload and exact gate loss
 
-At alpha_I=48/5, alpha_Q=9/5, alpha_phi=1/5 and delta=64/5 this gives
+Fix a length passing the size guards and fix a degree-k irreducible prefix. Padding is an injective linear map from the m payload bits into K^r and preserves affine dimension. Projection onto the constant coefficient is a nonzero F_2-linear functional. With integers
 
-    |C| >= (31/10)*n-(261/10)*d-128/5.
+    L = t + ceil((p-1)/t),     u = 2t+2+floor(k/t),
+    H = (L-1)k + ru,           d = H+1,
 
-The loss is o(n) for the specified d. This does not re-prove the paper's long case
-analysis. The seed coefficient is exactly 31/10; no stronger remainder is asserted.
+the lemma in `disperser.md` therefore shows that the restricted payload is nonconstant on every affine subspace of dimension d whenever d<=m. At dimension greater than H there are L blocks above the threshold u. The restricted-sumset argument selects t of those blocks with sum divisible by p. The degree h(I) and the ordinary sum together isolate a positive-degree coefficient after triangular mixing.
 
-## Exact arithmetic and the unchanged LP
+Any circuit for the total function computes the payload after fixing the k prefix inputs, without increasing its gate count. The bound of `elimination.md` for a dimension-d affine disperser on m bits is |C| >= (7/2)m - 7d. Its circuit model allows arbitrary acyclic sharing, all 16 binary tables and arbitrary depth. Its restriction and normalization arguments cover fixed pins, repeated pins, unary effects and terminal outputs. Thus the loss relative to (7/2)N is at most (7/2)k+7d, including the full cost in input length of the selected prefix.
 
-The six terms bounding delta-alpha_I in LY-full Theorem 4.1 are
+## Bounding the loss at every sufficiently large length
 
-    alpha_I/3, 2-2*phi+Q, 4-4*phi, 3+phi, 5-Q, (5-2*phi+Q)/2.
+Write a=sqrt(2). Then B/N^(1/2) tends to a. The classical prime number theorem pi(x)~x/log(x) implies that the least prime at least x is asymptotic to x. Indeed, for each fixed eta>0 the difference pi((1+eta)x)-pi(x) is asymptotic to eta*x/log(x), hence positive for all sufficiently large x. Apply this first at B and then at r. Since m=N-k and the ceiling in r changes m/k by less than one, the following limits hold along all integer N:
 
-At the published point they are 16/5,17/5,16/5,16/5,16/5,16/5. The admissibility
-conditions include 0<=Q<=alpha_I and 0<=phi<=1/2. The coefficient is
-c=delta-alpha_I-phi/2=31/10. The declared optional checker inputs verify this arithmetic using exact fractions.
+    k/N^(1/2) -> a,       r/N^(1/2) -> 1/a,
+    p/r -> 1,            t/sqrt(r) -> 1.
 
-Writing u=delta-alpha_I, combine u<=3+phi, u<=5-Q and
-u<=(5-2*phi+Q)/2 with weights 7/10,1/10,1/5. They sum to
-u<=31/10+phi/2, hence c<=31/10 for this unchanged LP. The feasible point attains
-it. Retuning this LP alone cannot advance the record; the certificate is not a
-barrier to another proof. Passing the LP checker certifies only these arithmetic
-claims, not the full circuit theorem, NP construction or exhaustive case analysis.
+In particular the guards N>k and 1<=t<r hold eventually. Since (p-1)/t is asymptotic to sqrt(r), (L-1)/sqrt(r) tends to 2. Dividing the exact expression for d by N^(3/4), the term (L-1)k tends after normalization to 2 sqrt(a), the term 2rt to 2/a^(3/2), and r floor(k/t) to sqrt(a). The terms 2r+1 vanish after normalization. Thus d=O(N^(3/4)), so 1<=d<=m eventually. The normalized gate loss has limit
 
-## Sources
+    ((7/2)k+7d)/N^(3/4) -> 7(3 sqrt(a) + 2/a^(3/2)) = 28 * 2^(1/4).
 
-- LY-full: ECCC TR21-023, front-page date 2021-02-20; Theorem 1.1 p.2; Sections 1.1,2.1,2.4; Definition 3.6, Corollary 3.8 pp.14–15; Theorem 4.1 pp.18–19; https://eccc.weizmann.ac.il/report/2021/023/download/; SHA256 4530cbaf38f0f9a09704e94f7d1f57109895b71b92d0752a285e07d1109a4062
-- BK-preprint: Author preprint 2010-03-12; Theorem 2.2, equation (4), printed pp.6–7 (PDF pp.7–8); https://sites.math.rutgers.edu/~sk1233/affine-disperser.pdf; SHA256 922c9a7d3ed8a5b1ceb07056d9a515043cc7e029d12a9529934d7b60a4d9cfbf
-- Shoup-preprint: Author preprint 1989-01-31; Section 3, Theorem 3.2, printed p.3 and fixed-prime consequence; https://www.shoup.net/papers/detirred.pdf; SHA256 00590fb8f0717338530b067626428781991edb840fb74c37cf846f07f50e0644
+This limit is strictly below 333/10, since 2*280^4 < 333^4. The strict inequality absorbs prime rounding, integer rounding, and the prefix term simultaneously for all sufficiently large N. Substitution into the gate inequality gives the stated eventual bound and its joint projection (7/2,1).
+
+## Sources and scope
+
+The image-polynomial argument follows Ben-Sasson and Kopparty, *Affine Dispersers from Subspace Polynomials*, author version 2010-03-12, Sections 3, 6 and 7. The supplied `disperser.md` proves the restricted-sumset fact it uses and derives the support isolation for this family. The gate argument follows Mishra and Santhanam, ECCC TR26-260, version 2026-10-19, Theorem 4.1 and Sections 2–4, as developed in `elimination.md`. The challenge's frozen candidate-3_5 fixture supplies the underlying binary coefficient argument, prefix construction and gate proof. Its recorded finite tests are not premises. The power 3/4 occurs in the subleading loss. The leading gate coefficient is 7/2 and the leading exponent is 1.

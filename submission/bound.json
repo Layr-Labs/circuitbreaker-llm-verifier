@@ -1,32 +1,58 @@
 {
-  "version": "circuitbreaker-expression-v1",
+  "version": "circuitbreaker-expression-v2",
   "convention": "uniform-np-full-b2-actual-length-all-lengths-v1",
-  "family": "The single total BK/Shoup family defined in proof.md: f_0=0; for n>=1 choose the least prime k>2*n^(3/5), r=ceil(n/k), t=ceil(sqrt(r)); fix one deterministic Shoup F_2 irreducible-polynomial algorithm; pad x with zeros into r field blocks, set y_i=phi_i(x)^(2^(i+1)-1), and output the constant coefficient of Sym_r^t(y_1,...,y_r). The fixed algorithm and field basis are as specified in proof.md.",
-  "theorem": "For this one total uniform polynomial-time family, hence in NP with empty witnesses, C_B2(f_n)>=(31/10)n-o(n) at every sufficiently large integer length n=|x| in the full Li–Yang B2 model.",
+  "family": "The single total prefix language in proof.md. Return 0 at N=0. At N>=1 let B be the least positive integer with B^2>=2N and k the least prime at least B. Return 0 if N<=k. Set m=N-k, r=ceil(m/k), t=ceil(sqrt(r)); return 0 if t>=r. Let p be the least prime at least r. The first k bits specify the low-to-high coefficients below the leading term of a monic degree-k polynomial Q over F_2; return 0 if Q is reducible. Right-pad the remaining bits with zeros into r consecutive low-to-high field blocks a_i modulo Q. For a t-element subset I of {1,...,r} let S(I) be its ordinary index sum. Sum over I with p dividing S(I), using h(I)=2t+2-S(I)/p, the products over i in I of a_i^(2^h(I)-1). Return the constant coefficient of this field sum.",
+  "theorem": "For this fixed total language in P, hence in NP with empty witnesses, every exact full-B2 circuit has at least (7/2)N - (333/10)N^(3/4) gates at every sufficiently large integer input length N.",
   "guarantee": {
-    "kind": "polynomial_log",
-    "coefficient": {
-      "numerator": "31",
-      "denominator": "10"
+    "kind": "eventual_lower_bound",
+    "leading": {
+      "kind": "polynomial_log",
+      "coefficient": {
+        "numerator": "7",
+        "denominator": "2"
+      },
+      "exponent": {
+        "numerator": "1",
+        "denominator": "1"
+      },
+      "log_exponent": {
+        "numerator": "0",
+        "denominator": "1"
+      },
+      "loglog_exponent": {
+        "numerator": "0",
+        "denominator": "1"
+      }
     },
-    "exponent": {
-      "numerator": "1",
-      "denominator": "1"
-    },
-    "log_exponent": {
-      "numerator": "0",
-      "denominator": "1"
-    },
-    "loglog_exponent": {
-      "numerator": "0",
-      "denominator": "1"
+    "remainder": {
+      "kind": "explicit",
+      "terms": [
+        {
+          "coefficient": {
+            "numerator": "333",
+            "denominator": "10"
+          },
+          "exponent": {
+            "numerator": "3",
+            "denominator": "4"
+          },
+          "log_exponent": {
+            "numerator": "0",
+            "denominator": "1"
+          },
+          "loglog_exponent": {
+            "numerator": "0",
+            "denominator": "1"
+          }
+        }
+      ]
     }
   },
   "projection": {
     "kind": "finite",
     "coefficient": {
-      "numerator": "31",
-      "denominator": "10"
+      "numerator": "7",
+      "denominator": "2"
     },
     "exponent": {
       "numerator": "1",
