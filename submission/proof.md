@@ -1,90 +1,51 @@
-# Published coefficient 31/10: construction and proof
+# Independent-set parity in a fixed cubic wiring
 
-This applies the cited LY-full, BK-preprint and Shoup-preprint results; it claims no new theorem. Source versions, locators and hashes are listed below.
+All graphs below are finite, simple and undirected. Sums of configuration weights, matrix entries and determinants are over the two-element field. A spin is one on an occupied vertex. The edge table is H(x,y)=1+xy, which forbids adjacent occupied vertices. For a fixed boundary assignment the tensor entry is the sum over all other spins of the product of the edge tables. It is the parity of the independent sets extending that assignment. The same rule applies to binary networks with arbitrary tables and internal Boolean wires summed. This provides a setting where cancellation can determine the exact response of a piece before it is joined to its neighbors.
 
-## Fixed total family
+## The graph and its terminals
 
-Set f_0(empty)=0. For n>=1, let k be the least prime strictly above 2*n^(3/5),
-r=ceil(n/k), t=ceil(sqrt(r)). Fix once a deterministic procedure from Section 3
-realizing Shoup-preprint Theorem 3.2, with deterministic choices fixed by that procedure,
-to produce a monic irreducible q_k over F_2 of degree k. Let K=F_2[Z]/(q_k), with
-polynomial basis 1,Z,...,Z^(k-1). This fixes a single language, not per-length advice.
+Let X be any nonempty connected cubic graph. For each core vertex v make six sites (v,i,t), where i runs over the three edges incident to v and the sheet t is 0 or 1. Join (v,i,0) to (v,j,1) for i different from j. These six internal edges form a six-cycle. For each core edge i=uv also join (u,i,t) to (v,i,1-t) for each t. This fixes every wire independently of the inputs. At a marked core site v select one incident edge i. Its antipodal terminals are (v,i,0) and (v,i,1). A polarity bit b_v prescribes occupation one at (v,i,b_v) and zero at the other terminal.
 
-Append r*k-n zeros to x and split it into r blocks. Interpret each block in K with
-its first bit the constant coefficient; this is an injective F_2-linear map phi.
-Let pi take the constant coefficient, so pi is linear and pi(1)=1. For 1<=i<=r put
-y_i=phi_i(x)^(2^(i+1)-1). Define f_n(x)=pi(Sym_r^t(y_1,...,y_r)), where Sym_r^t
-sums the products indexed by t-element subsets. This uses the precise ascending
-powers in BK-preprint Theorem 2.2, equation (4).
+## One marked site
 
-## Uniform P and NP membership
+Mark one site r. For a core vertex set R write N[R] for R together with all its neighbors in X. Write A(D) for the adjacency matrix of the subgraph induced on D, with zero diagonal. Then the pinned parity is
 
-One deterministic algorithm computes this function at all lengths. Find k by scanning
-and primality trial division, using q^5>32*n^3 for the strict threshold. Bertrand's
-bound makes k=O(n^(3/5)), so this scan is polynomial in actual input length n.
-Shoup's unconditional fixed-prime procedure is polynomial in k. Binary powering uses
-only O(i+1) field multiplications for each exponent, whose bit length is i+1.
-Field operations in the polynomial basis have polynomial bit cost.
+    Z_r = sum over R of det A(V(X) outside N[R]).
 
-Compute the symmetric polynomial without characteristic-two division: start E_0=1
-and E_j=0 for 1<=j<=t; after reading y_i update E_j=E_j+y_i*E_(j-1) in descending
-j from min(i,t) to 1. Splitting subsets by inclusion of i proves the recurrence;
-it takes O(r*t) field operations. Output pi(E_t). Thus one polynomial-time evaluator
-A computes the total family. Use V(x,w)=1 iff w is empty and A(x)=1, with witness
-bound zero. Both directions are immediate, establishing L in P, hence NP. The
-witness is not an input to the target circuits.
+The sum runs over R containing r for which X[R] is connected and bipartite and each exterior vertex has at most one neighbor in R. The empty determinant is one. This formula works for every choice of the distinguished edge and polarity at r.
 
-## Every integer length and the lower bound
+Expand the two external factors H on each core edge i. Choosing the xy summand forces both its endpoints to be occupied. Each expansion term is now a product of independent counts on the six-cycles. In an unmarked six-cycle the empty mask has 18 extensions, by adding the independent sets of sizes 0,1,2,3 in counts 1,6,9,2. A singleton leaves a path of three free vertices, with five extensions. For two nonadjacent forced vertices at distance two, a single free vertex gives two extensions. For an antipodal pair, all other vertices are forced empty. An alternating triple has its unique extension. This lists all independent masks. Consequently the odd masks at an unmarked site are singletons, antipodal pairs and the two alternating triples. At a marked site, the two neighbors of the occupied terminal must be empty. The other two sites on its sheet are free. They must both be forced occupied by the selected external factors for the term to have odd weight, and the already occupied terminal may also be forced. A selection forcing an empty terminal or a neighbor of the occupied terminal gives zero.
 
-BK-preprint Theorem 2.2 applies to arbitrary integer input length via the injective
-map, not a divisibility assumption or a sparse subsequence. With p=2 and the above
-k,r,t,phi,pi and powers, it is nonconstant on all affine subspaces of dimension
-strictly greater than 6*n^(4/5). Set d(n)=floor(6*n^(4/5))+1. Eventually 1<=d(n)<=n
-and d(n)/n<=6*n^(-1/5)+1/n tends to zero. Zero padding is inside the theorem's
-injection; the circuit bound remains measured against n input bits.
+Let J be the set of core edges with at least one lifted edge selected. Where both lifted edges of an edge are selected, both ends have antipodal pairs, making this edge an isolated two-vertex component of J. All unmarked vertices have degree one or three in J. A marked vertex can have degree two or three. Since X is cubic, its number of vertices is even. If the only marked site had degree two, J would have an odd number of odd-degree vertices, contrary to the handshaking identity. The root therefore has degree three.
 
-Apply LY-full Theorem 1.1 to obtain C_B2(f_n)>=(31/10)*n-o(n). The P evaluator
-establishes eligibility and places no uniformity restriction on circuits. The full
-B2 model includes all 16 binary truth tables, unbounded sharing and depth, one
-output and all input assignments; inputs/wires are not gates. The source allows
-constant nodes during substitutions and handles repeated pins and unary effects by
-normalization. Output cases must be covered; no free extra computational basis is
-assumed. Sources: LY-full Sections 1.1, 2.1, 2.4 footnotes 3–4 and Section 3.3.
+On the singly selected edges of J, all selections incident at a site lie on one sheet. Adjacent sites must use opposite sheets. Each isolated edge away from the root has three realizations, two single selections and one double selection, of total weight one. Every other component away from the root has zero orientations if it is nonbipartite and two if it is bipartite. Both give weight zero. The root component gives weight one precisely when it is bipartite, as its coloring is fixed by the pin.
 
-## Conservative remainder, with source discrepancy retained
+Let R be the vertices of degree three. All edges of X incident to R belong to J. Every other vertex has degree one. The single branching component is thus X[R] together with attached leaves. A vertex outside R adjacent to R must have just one neighbor in R. Every vertex outside N[R] must pair with another such vertex by a perfect matching. Conversely, any admissible R and any such matching produce a J of the required form. The parity of perfect matchings of a simple graph equals its binary adjacency determinant. In the permutation expansion, every permutation different from its inverse pairs with that inverse with equal product because the matrix is symmetric. A surviving permutation is an involution without fixed points, the diagonal being zero. Its pairs are the edges of a perfect matching. This proves the identity including the empty case. It also proves that Z_r is independent of the distinguished edge and sheet.
 
-LY-full Corollary 3.8 bounds potential by n/2+5*d/2, while its Theorem 3.9 displays
-n/2+d in a finite expression. The finite expressions differ. The following direct derivation uses the larger
-loss from Corollary 3.8, together with Definition 3.6 and Theorem 4.1:
+If X is bipartite, summing Z_r over all roots gives zero. To see this, fix a surviving J with a branching component. Cubicity gives equally many sites on the two sides of X. Each isolated edge outside the branching component removes one site from each side. Write the degree sum on each side of the branching component as the number of its vertices on that side plus twice the number of its degree-three vertices there, using ordinary integers. The two degree sums agree, so the numbers of branching vertices agree. The contribution of J occurs once for each such root and hence cancels.
 
-    delta*(n-2*d-2) <= mu <= |C|+alpha_I*n+alpha_phi*(n/2+5*d/2).
+## Independently specified polarities at several sites
 
-At alpha_I=48/5, alpha_Q=9/5, alpha_phi=1/5 and delta=64/5 this gives
+Let P be any nonempty set of distinct marked core sites with one prescribed antipodal pair per site. Partition the expanded terms by the set R of sites of J having degree at least two and by the subset T of marked sites having degree two. We have P contained in R, and the number of sites in T is even by the same degree parity argument. Each site in R requires all its incident edges, except that a site of T excludes just its distinguished edge. These requirements fix the states of all core edges touching R. Discard inconsistent edge requirements and any shape that would give an outside site two required edges.
 
-    |C| >= (31/10)*n-(261/10)*d-128/5.
+A vertex outside R reached by a required edge already has degree one. Write D for the exterior sites not reached by a required edge. They must pair by a perfect matching in X[D]. Take the graph on R consisting of the required edges with both ends in R. For each component require bipartiteness, at least one mark, and a proper two-coloring whose values at its marks are their prescribed polarities. The same coloring extends uniquely to the degree-one sites attached to the component. Every successful component has one coloring, and an unmarked component gives even weight or zero. No outside vertex can join two of these components. Each remaining isolated matching edge has odd weight three. It follows that each pair (R,T) satisfying these tests contributes det A(D). Adding all such contributions gives the complete pinned tensor. Bipartiteness and connectivity are needed only on the respective required components.
 
-The loss is o(n) for the specified d. This does not re-prove the paper's long case
-analysis. The seed coefficient is exactly 31/10; no stronger remainder is asserted.
+For each shape, choose any proper reference coloring on each component that contains marks. The successful polarities on that component are those with the prescribed pairwise differences of the reference colors. Thus shapes inducing the same component partition of the marks and the same relative colors within each block may be grouped by adding their determinant coefficients first. This identity is valid on every polarity assignment. The proof supplies no bound on the number of boundary classes needed in an arbitrary input.
 
-## Exact arithmetic and the unchanged LP
+## Relation to Boolean circuit computations
 
-The six terms bounding delta-alpha_I in LY-full Theorem 4.1 are
+A deterministic two-input Boolean circuit can be written as a tensor contraction over this field. Put the zero-one relation z=g(x,y) at each gate, an equality table at each copy of a wire, and fix the output to one. For fixed input bits, evaluation in topological order gives a unique consistent assignment precisely on accepted inputs. Unbounded fanout can be distributed by ternary equality trees of total size linear in the number of pin occurrences.
 
-    alpha_I/3, 2-2*phi+Q, 4-4*phi, 3+phi, 5-Q, (5-2*phi+Q)/2.
+For an explicit graph version, introduce Boolean variables for inputs and gate outputs. For each gate add one clause for each inconsistent local assignment to its distinct variables. Each clause forbids exactly that assignment. There are at most eight clauses per gate, each of width at most three. Fix the output to one by another clause. Represent one variable by adjacent literal vertices and an auxiliary vertex joined to both. Summing the auxiliary spin gives even weight when both literals are zero, unit weight when exactly one is occupied, and the literal edge forbids both occupied. One free clause vertex adjacent to the literal vertices that satisfy its clause gives unit weight exactly when at least one such literal is true. These auxiliary vertices have no edges to one another. Pin each input's positive literal to its input bit. This gives the full circuit response as an independent-set parity on a graph of linear size in the gates and input bits, using the unique internal assignment above. The graph obtained from an arbitrary circuit can have other degrees and wirings. The six-cycle identities prove exact contraction on the specified topology. Transferring the identities to a uniform size saving or a stronger full-B2 lower bound requires a further theorem.
 
-At the published point they are 16/5,17/5,16/5,16/5,16/5,16/5. The admissibility
-conditions include 0<=Q<=alpha_I and 0<=phi<=1/2. The coefficient is
-c=delta-alpha_I-phi/2=31/10. The declared optional checker inputs verify this arithmetic using exact fractions.
+## Volume bound for nested cubic edge replacements
 
-Writing u=delta-alpha_I, combine u<=3+phi, u<=5-Q and
-u<=(5-2*phi+Q)/2 with weights 7/10,1/10,1/5. They sum to
-u<=31/10+phi/2, hence c<=31/10 for this unchanged LP. The feasible point attains
-it. Retuning this LP alone cannot advance the record; the certificate is not a
-barrier to another proof. Passing the LP checker certifies only these arithmetic
-claims, not the full circuit theorem, NP construction or exhaustive case analysis.
+Let Y be a connected simple cubic graph on n0 vertices. One round of replacement deletes each edge uv, takes a fresh copy of K(3,3) with one edge ab omitted, and joins u to a and v to b. Each inserted piece has six new vertices and ten edges including its two attachments. All degrees are three. A round multiplies the number of vertices by ten because there were 3n0/2 edges. Repeat for l rounds to form X, then build the six-cycle graph on X as above. Its physical vertex count is m0 = 6 * 10^l * n0.
 
-## Sources
+Allow e distinct physical sites to have independently assigned single-spin inputs. There is a binary tensor network giving this whole boundary tensor on every input, using O(n0+e+1) incident bit wires. To see this, regard the contraction at a core edge as a table on the two endpoint sheet spins at each end, ordered by their sheet. An unmarked substituted edge piece has four boundary bits and hence a table of sixteen fixed entries. Endpoints' own six-cycles belong to their own sites, outside that edge piece. At an unexpanded edge its table is the product of its two physical edge tests. At a substituted edge its table is the contraction of the six internal six-cycles and the ten child edge tables, with the four old endpoint bits held fixed. All interior sites and their pins have a unique owner in this recursion.
 
-- LY-full: ECCC TR21-023, front-page date 2021-02-20; Theorem 1.1 p.2; Sections 1.1,2.1,2.4; Definition 3.6, Corollary 3.8 pp.14–15; Theorem 4.1 pp.18–19; https://eccc.weizmann.ac.il/report/2021/023/download/; SHA256 4530cbaf38f0f9a09704e94f7d1f57109895b71b92d0752a285e07d1109a4062
-- BK-preprint: Author preprint 2010-03-12; Theorem 2.2, equation (4), printed pp.6–7 (PDF pp.7–8); https://sites.math.rutgers.edu/~sk1233/affine-disperser.pdf; SHA256 922c9a7d3ed8a5b1ceb07056d9a515043cc7e029d12a9529934d7b60a4d9cfbf
-- Shoup-preprint: Author preprint 1989-01-31; Section 3, Theorem 3.2, printed p.3 and fixed-prime consequence; https://www.shoup.net/papers/detirred.pdf; SHA256 00590fb8f0717338530b067626428781991edb840fb74c37cf846f07f50e0644
+For each original edge the substituted pieces form a rooted tree. Mark a tree node if one of its six local six-cycles carries any pin, and handle pins at original core sites there. Subtrees with no mark contribute a fixed table. Within one tree, a node with no local mark and only one child containing marks describes a linear map from the sixteen entries of that child's table to the sixteen entries of its own table. This holds because in the contraction each child table appears just once. To obtain its matrix, use each of the sixteen single-entry basis tables in turn. This also handles a child with one endpoint at an endpoint of its parent. Compose the matrices on every maximal chain of this kind into one fixed sixteen-by-sixteen table, with eight boundary bits. Nodes having at least two children containing marks are at most the number of marked nodes in the tree, by the edge count for rooted trees. Nodes with local pins are at most e across all trees. After shortening the chains the number of retained nodes, links and top edge pieces is O(n0+e+1).
+
+Each retained branching or marked piece has at most ten children and six local six-cycles, hence bounded cost using copies, the original binary edge factors and fixed-arity tables. A fixed binary table of bounded arity has a constant-size trivalent realization. For example, a Boolean circuit for its truth table with one output fixed to one gives exactly one internal assignment on each nonzero entry. Split fanout by ternary equalities. This works also for the eight-bit matrices on chains. Summing over their input indices contracts the child tables exactly. Restoring exterior equality leaves costs O(e). The argument counts network volume after fixed constants have been chosen. Their preprocessing is independent of the terminal values.
+
+For l equal to the ceiling of log base ten of log base two of (n0+2), we have n0 = O(m0 / log2(m0)) as n0 tends to infinity. In particular for every sufficiently large h with 2^h at most m0, the constructed volume is O(m0 / h^(1/512) + e + 1). Independent copies can be evaluated at d times this volume for any positive integer d, each with its own boundary variables. This bound uses the specified nested replacement structure. No such decomposition has been proved here for an arbitrary trivalent network.
