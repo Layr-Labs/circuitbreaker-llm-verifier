@@ -1,0 +1,416 @@
+AE=zip
+AD=tuple
+AC=len
+AB=enumerate
+AA=range
+import sys
+fB=lambda x:int.from_bytes(x,'little')
+from pathlib import Path
+_ROOT="/snapshot/files" if Path("/snapshot/files").exists()else str(Path(__file__).resolve().parent)
+if _ROOT not in sys.path:sys.path.insert(0,_ROOT)
+import gc;gc.disable()
+from fractions import Fraction as F
+from math import isqrt
+S=1<<50;H=4096
+def up(n,d):return-(-n//d)
+def pi():
+ def atan(x):v=sum((-1)**j*x**(2*j+1)/(2*j+1)for j in AA(20));return v,v+x**41/41
+ a,b=atan(F(1,5));c,d=atan(F(1,239));return 16*a-4*d,16*b-4*c
+PI=pi()
+class Gaussian:
+ tables={};__slots__=('q','dg','log','p','cum','dens','err','tail')
+ def __init__(ab,q,logs=26):
+  if q not in(1,2)or not 12<=logs<=29:raise ValueError('CDF ')
+  ab.log=logs;ab.p=1<<logs;ab.q=q;ab.dg=S//ab.p;ab.tail=1;cached=ab.tables.get(q)
+  if cached is not None:ab.cum,ab.dens,ab.err=cached;return
+  pC_=1<<100;aI=pC_//S
+  def aE(x):lower=1-x+x*x/2-x**3/6;upper=lower+x**4/24;return lower.numerator*pC_//lower.denominator,up(upper.numerator*pC_,upper.denominator)
+  def aH(x):return isqrt(pC_*pC_*x.numerator//x.denominator)
+  exp_lo,exp_hi=aE(F(1,4*H*H*q));base_lo,base_hi=aE(F(2,H*H*q));lo=aH(1/(q*PI[1]))*exp_lo//pC_;hi=up((1+aH(1/(q*PI[0])))*exp_hi,pC_);aN,ratio_hi=base_lo,base_hi;c=[(S//2,S//2)];density=[]
+  for _ in AA(8*H):f,g=lo//aI,up(hi,aI);h,i=c[-1];c.append((h+f//H,i+up(g,H)));density.append((f,g));lo,hi=lo*aN//pC_,up(hi*ratio_hi,pC_);aN,ratio_hi=aN*base_lo//pC_,up(ratio_hi*base_hi,pC_)
+  ab.cum,ab.dens=AD(c),AD(density);ab.err=up(8*S,12*H*H)+up(S,H*H);ab.tables[q]=(ab.cum,ab.dens,ab.err)
+ def __call__(ab,n,d,side=0):
+  if d<=0:raise ValueError('CDF ')
+  flip=n<0
+  if flip:n,side=-n,-side
+  if n>=8*d:a,b=ab.p-1,ab.p
+  else:
+   k,l=divmod(n*H,d);a,b=ab.cum[k];f,g=ab.dens[k]
+   if side<=0:a=max(0,(a+f*l//(d*H)-ab.err)//ab.dg)
+   if side>=0:b=min(ab.p,up(b+up(g*l,d*H)+ab.err,ab.dg))
+  if side:v=b if side>0 else a;return ab.p-v if flip else v
+  return(ab.p-b,ab.p-a)if flip else(a,b)
+from struct import Struct
+from operator import add,itemgetter,mul,sub as dF_
+from bisect import bisect_left as bL_
+from itertools import chain
+import sys
+LQ=14;ai=11264;Q=1<<LQ
+A_WEIGHT,T_WEIGHT=F(28,57),F(41,57)
+def intw(*xs):from math import lcm;xs=AD(F(x)for x in xs);a2=lcm(*(x.denominator for x in xs));return(a2,*(int(x*a2)for x in xs))
+def need(t,name=0):
+ if not t:raise ArithmeticError(name)
+def ceil(n,d):return-((-n)//d)
+def pkarith(size):
+ from ctypes import CDLL,addressof,c_char_p,c_long,c_void_p,create_string_buffer as cSB_,memset;layout=Struct(f'<{size}Q')
+ def pack(values):return fB(layout.pack(*values))
+ width=16*size
+ def pP_(a,b):return(a*b).to_bytes(width,'little')
+ def aC(a,b,c,d,z=b'',wN_=None):return(a*b+c*d-fB(z)).to_bytes(width,'little')
+ try:gmp=CDLL('libgmp.so.10');mul=getattr(gmp,'__gmpn_mul');mul.argtypes=(c_void_p,c_char_p,c_long,c_char_p,c_long);mul.restype=c_long;add=getattr(gmp,'__gmpn_add_n');add.argtypes=(c_void_p,c_void_p,c_void_p,c_long);add.restype=c_long;sub=getattr(gmp,'__gmpn_sub_n');sub.argtypes=add.argtypes;sub.restype=c_long
+ except(OSError,AttributeError):return pack,pP_,aC
+ first=cSB_(width);second=cSB_(width)
+ def compact(ap):
+  if type(ap)is bytes:high=(AC(ap.rstrip(b"\0"))+7)//8;raw=ap[:8*high]
+  else:high=(ap.bit_length()+63)//64;raw=ap.to_bytes(8*high,'little')
+  if not high or raw[0]:return 0,high,raw
+  low=(AC(raw)-AC(raw.lstrip(b"\0")))//8;return low,high-low,raw[8*low:]
+ def one(output,left,right,wN_=None):
+  memset(output,0,width)
+  if not left or not right:return
+  lo,n,a=compact(left);hi,m,b=compact(right)
+  if not n or not m:return
+  if wN_:
+   l,h=wN_;i=max(lo,l-hi-m+1);j=min(lo+n,h-hi);k=max(hi,l-lo-n+1);v=min(hi+m,h-lo)
+   if i>=j or k>=v:return
+   a,b=a[8*(i-lo):8*(j-lo)],b[8*(k-hi):8*(v-hi)];lo,hi,n,m=i,k,j-i,v-k
+  if n<m:n,m,a,b=m,n,b,a
+  mul(addressof(output)+8*(lo+hi),a,n,b,m)
+ def Pd_(a,b):one(first,a,b);return first.raw
+ def mG_(a,b,c,d,z=b'',wN_=None):
+  one(first,a,b,wN_);one(second,c,d,wN_);x,y=first,second;count=2*size
+  if wN_:
+   l,h=wN_;start=8*l;count=h-l;x,y=addressof(first)+start,addressof(second)+start
+   if z:z=z[start:8*h]
+  if add(x,x,y,count):raise ArithmeticError('pack')
+  need(not z or not sub(x,x,z,count));return first.raw
+ lane=cSB_(width//2)
+ def subtract(a,b):need(not sub(lane,a,b,size));return lane.raw
+ mG_.subtract=subtract;a=pack([0,1]+[2]*(size-2));b=pack([0,0,3]+[0]*(size-3));c=pack([1]+[0]*(size-1))
+ if(Pd_(a,b)!=pP_(a,b)or mG_(a,b,c,c)!=aC(a,b,c,c)or mG_(a,b,c,c,Pd_(c,c))!=pP_(a,b)):raise ArithmeticError('pinn')
+ return pack,Pd_,mG_
+def runs(iN_):
+ i=0;blocks=[]
+ while i<AC(iN_):
+  if i+1==AC(iN_):blocks.append(slice(iN_[i],iN_[i]+1,1));break
+  stride=iN_[i+1]-iN_[i];j=i+2
+  while j<AC(iN_)and iN_[j]-iN_[j-1]==stride:j+=1
+  blocks.append(slice(iN_[i],iN_[j-1]+1,stride));i=j
+ return AD(blocks)
+def cF_(raw,blocks):view=memoryview(raw).cast('Q');return chain.from_iterable(view[s]for s in blocks)
+def pR_(iN_,weights,aM,offset=0):
+ stop=AC(iN_)
+ while stop and iN_[stop-1]==aM:stop-=1
+ width=8*(AC(iN_)-stop);pad=bytes(8*offset);suffix=weights[stop:];high=Struct(f'<{AC(suffix)}Q').pack(*(v*Q for v in suffix))
+ def aX(raw,size):return raw.ljust(size,b"\0")if size else fB(raw)
+ if AC(suffix)==AC(iN_):
+  ap=fB(pad+high)
+  def const(table,size=0):v=table[aM];r=ap if v==Q else ap*v//Q;return r.to_bytes(size,'little')if size else r
+  return const
+ pack=Struct(f'<{stop}Q').pack
+ if stop==1:
+  index=iN_[0];wT_=weights[0]
+  def work(table):return pack(wT_*table[index])
+ else:
+  take=itemgetter(*iN_[:stop]);wT_=weights[:stop]
+  def work(table):return pack(*map(mul,wT_,take(table)))
+ if not width:return lambda table,size=0:aX(pad+work(table),size)
+ def form(table,size=0):
+  raw=pad+work(table);v=table[aM]
+  if not v:return aX(raw,size)
+  if v!=Q:return aX(raw+Struct(f'<{AC(suffix)}Q').pack(*(p*v for p in suffix)),size)
+  return aX(raw+high,size)
+ return form
+def sA_(inner,outer,stride):
+ pos=list(AA(inner+1))+list(AA(inner+stride,outer+1,stride))
+ if pos[-1]!=outer:pos.append(outer)
+ return AD([-i for i in pos[:0:-1]]+pos)
+from functools import lru_cache
+EXP11=(1,11,110,990,7920,55440,332640,1663200,6652800,19958400,39916800,39916800)
+@lru_cache(None)
+def elow(x):
+ y=x/256;need(abs(y)<=F(1,2));numerator,denominator=y.numerator,y.denominator;pL_=EXP11[0];power=1
+ for coefficient in EXP11[1:]:power*=denominator;pL_=pL_*numerator+coefficient*power
+ need(pL_>0);u=(pL_<<80)//(EXP11[-1]*power)
+ for _ in AA(8):u=(u*u)>>80
+ return F(u,1<<80)
+def jensenrows(d,mode,N,K,scale,sS_,normal=1<<40):
+ a,t=A_WEIGHT,T_WEIGHT;h=F(1,d)
+ def atan(z,n):return sum((-1)**i*z**(2*i+1)/(2*i+1)for i in AA(n))
+ piU=16*atan(F(1,5),15)-4*atan(F(1,239),14);fpi=F(564189583547756,10**15)
+ if not(fpi*fpi*piU<1 and piU<F(22,7)):raise ArithmeticError('pi')
+ v=h/(a if mode=='A' else 2*a*a*t);f=[];g=[]
+ for i in AA(-N,N+1):x=(i-F(1,2))*h;ef=x*x/(2*a*a if mode=='A' else 2*a*a*t*t);eg=ef if mode=='A' else x*x/(4*a**4);f.append(int(scale*elow(-ef)));g.append(int(scale*elow(-eg)))
+ norm=[int(normal*v*fpi*elow((i*sS_*h)**2/(a*a if mode=='A' else 2*a*a)-v*v/12))for i in K];return f,g,norm
+def weights(d,mode,N,K,sS_):return jensenrows(d,mode,N,K,ai,sS_)
+class Transfer:
+ def __init__(ab,d,yd,main_design,aux_design,aJ,Nm,Na,T,sS_=2):
+  ab.core=45;ab.middle=80;ab.d=d;ab.yd=yd;ab.T=T;ab.Nm=Nm;ab.Na=Na;ab.main=M=sA_(*main_design);ab.aux=A=sA_(*aux_design);ab.y_axis=Y=sA_(*aJ);cd=d*sS_;ab.msize=AC(M)*AC(Y);ab.asize=AC(A)*AC(Y)
+  def sample(axis,v):i=bL_(axis,v);return i,axis[min(i,AC(axis)-1)]
+  pin_cdf=Gaussian(1,26);nA_=AC(A);aS_=ab.asize;a,t=A_WEIGHT,T_WEIGHT;ell,delta=2*a*a*t,t-a;aF=F(T,40000);gamma=delta/t;beta=(a*a-t*t-a*t)/(-a*t);aden,u0,u1=intw(F(yd,cd),gamma*F(yd,d));sden,s0,s1,s2=intw(F(yd,cd)/t,gamma*F(yd,d),t);oden,o0,o1,o2=intw(F(yd,cd)*beta/(2*a),F(yd,d),a);y_lo,y_hi=Y[0],Y[-1];y_lookup=AD(bL_(Y,j)for j in AA(y_lo,y_hi+1));ids=AD(AA(max(ab.msize,ab.asize)+1));ab.monotone_main=[];ab.aux_reads=[]
+  def setup(aD,N,nodes):
+   f,g,norm=weights(cd,'A' if aD else 'M',N,nodes,sS_);tc=2*N+1;pack,prod,mG_=pkarith(tc);tT_=prod(pack(f),pack(g));scale=sS_*(2 if aD else 1);aQ=[2*N+1+scale*v for v in nodes];need(0<=aQ[0]<=aQ[-1]<2*tc-1);pT_=runs(aQ);aO=max(memoryview(tT_).cast('Q'));need(sys.byteorder=="little" and(2*N+1)*ai*ai<2**64 and Q*Q*aO<2**64)
+   if not aD:ab.main_limb_bound=aO
+   B=list(cF_(tT_,pT_));need(all(0<=s*r<=ai*ai*(1<<40)for s,r in AE(B,norm)));plan=[];full=pack(c*Q for c in f);pE_,half_product,half_merge=pkarith((tc+1)//2);odd_layout=Struct(f'<{tc//2}Q')
+   def ag(values):return fB(odd_layout.pack(*values))
+   half_width=16*((tc+1)//2);aR=runs([j//2 for j in aQ]);even_full=pE_(c*Q for c in f[::2]);odd_full=ag(c*Q for c in f[1::2])
+   if aD:ah=(tc+3)//4;_,_,quarter_merge=pkarith(ah);aS=16*ah;ak=[f[r::4]for r in AA(4)];aB=[fB(Struct(f'<{AC(ws)}Q').pack(*(w*Q for w in ws)))for ws in ak];ab.byte_full=[x.to_bytes(8*ah,'little')for x in aB]if hasattr(quarter_merge,'subtract')else None;aT=runs([digit//4 for digit in aQ]);residue=(2*N+1)%4
+   k_axis=AA(-N,N+1)
+   if aD:
+    am=[]
+    for k in k_axis:ip,i=sample(M,ceil(d*k,cd));dy=ceil(u0*k-u1*i,aden);am.append((ip,dy))
+   else:
+    aq=[];av=[]
+    for k in k_axis:ip,i=sample(M,ceil(t.denominator*d*k,t.numerator*cd));aq.append((ip,s0*k-s1*i));zp,z=sample(A,ceil(a.denominator*d*k,2*a.numerator*cd));av.append((zp,o0*k-o1*z))
+   def aU(am,axis,scale,a2):
+    n=AC(axis);end=n*AC(Y);x,ratios=AE(*am);grid=[ids[i:i+n]+(end,)for i in AA(0,end,n)]+[(end,)*(n+1)];a=(scale*Y[0]+min(ratios))//a2;b=(scale*Y[-1]+max(ratios))//a2+2;base=[grid[y_lookup[j-y_lo]if y_lo<=j<=y_hi else AC(Y)*int(j>y_hi)]for j in AA(a,b)];shifts={}
+    for j in Y:
+     whole,frac=divmod(scale*j,a2);whole-=a;v=shifts.get(frac)
+     if v is None:shifts[frac]=v=[ceil(w+frac,a2)for w in ratios]
+     yield[base[whole+w][k]for k,w in AE(x,v)]
+   main_rows=AE(aU(aq,M,s2,sden),aU(av,A,o2,oden))if not aD else None;aux_rows=aU(am,M,1,1)if aD else None
+   for j in Y:
+    if aD:od=next(aux_rows);plan.append([pR_(od[r::4],ak[r],ab.msize)for r in AA(4)])
+    else:
+     od,pd=next(main_rows);fe,fo=(pR_(od[r::2],f[r::2],ab.msize)for r in AA(2));al=(aF-F(j,yd))/delta;vcrit=al*ell;aV=vcrit*cd;aA_=max(0,min(tc,aV.numerator//aV.denominator+1+N));g_active=g[aA_:]
+     def mk_pack(parity):start=aA_+((aA_&1)^parity);return pR_(pd[start::2],g[start::2],ab.asize,start//2)
+     ge,go=mk_pack(0),mk_pack(1);w=[0]*aA_+g_active;anti=[v*Q for v in g[:aA_]]+[0]*AC(g_active);vbin=ceil(aV.numerator,aV.denominator);cR_=[];mono=True
+     if-N<=vbin<=N and F(vbin-1,cd)<vcrit<F(vbin,cd):
+      end=F(vbin-1,cd)/ell;low_den=t.numerator*d*al.denominator;high_den=t.numerator*d*end.denominator;low_shift=t.numerator*d*al.numerator;high_shift=t.numerator*d*end.numerator;tD=t.denominator;LA_=tD*al.denominator;UA_=tD*end.denominator
+      for at,parent in AB(nodes):
+       sb=sS_*parent+1-vbin
+       if not-N<=sb<=N:continue
+       lower=parent*LA_-low_shift;upper=parent*UA_-high_shift;mass=max(0,pin_cdf(upper,high_den,-1)-pin_cdf(lower,low_den,1))
+       if mass:wT_=mass*ai*ai<<14;cR_.append((at,od[sb+N],pd[vbin+N],wT_));mono&=wT_<=f[sb+N]*g[vbin+N]*norm[at]
+     ab.monotone_main.append(mono);ab.aux_reads.append({i//nA_ for i in chain(pd[aA_:],(g for _,_,g,_ in cR_))if i<aS_});aZ=pE_(v*Q for v in w[::2]);aY=ag(v*Q for v in w[1::2]);off_e=pE_(anti[::2]);off_o=ag(anti[1::2]);plan.append((fe,fo,ge,go,aZ,aY,off_e,off_o,cR_))
+   tw_=[base*Q*Q*factor for base,factor in AE(B,norm)]
+   if aD:return(plan,quarter_merge,aS,aB,norm,[2*r for r in norm],tw_,aT,AC(nodes),residue)
+   aP=pE_(c*Q for c in g[::2]);g_odd=ag(c*Q for c in g[1::2]);return(plan,pE_,ag,half_merge,half_width,even_full,odd_full,norm,tw_,aR,AC(nodes),f[::2],f[1::2],aP,g_odd)
+  ab.A=setup(True,Na,A);ab.M=setup(False,Nm,M)
+ def apply_aux(ab,m,p,plus=False,only=None):
+  rows,mG_,width,full,norm,aA,tw_,pT_,cnt,residue=ab.A;ax=[];aG=[];both=[];fneg,fpos=(m+[0],p+[Q])if only is None else(m,p);ls_=2*10+40+LQ;need(ai==11<<10);size=width//2 if ab.byte_full else 0;diff=mG_.subtract if size else dF_;full=ab.byte_full if size else full;wN_=(pT_[0].start,pT_[-1].stop)
+  def sH_(a,z=b''):
+   if residue==1:r=bytes(8)+a[2]if size else a[2]<<64;return mG_(a[0],a[1],r,a[3],z,wN_)
+   return mG_(a[0],a[3],a[1],a[2],z,wN_)
+  for idx in AA(AC(rows))if only is None else(only,):
+   gets=rows[idx];fm=[get(fneg,size)for get in gets];fp=[get(fpos,size)for get in gets];neg=list(map(diff,full,fp));pos=list(map(diff,full,fm));fzero=list(map(diff,neg,fm));neutral=sH_(fzero);ac=sH_(neg,neutral);bc=sH_(pos,neutral)
+   if plus:dp=cF_(sH_(fp),pT_);both.extend([Q-(((tT_-y*r)>>ls_)//121)for y,r,tT_ in AE(dp,aA,tw_)])
+   ma=cF_(ac,pT_);po=cF_(bc,pT_);ax.extend([((x*r)>>ls_)//121 for x,r in AE(ma,aA)]);aG.extend([Q-(((tT_-y*r)>>ls_)//121)for y,r,tT_ in AE(po,aA,tw_)])
+  need(min(ax,default=0)>=0 and max(map(add,ax,aG),default=0)<=Q);return(ax,aG,both)if plus else(ax,aG)
+ def reuse(ab,idx,aW):y=abs(ab.y_axis[idx]);interval=1 if 100*y<=ab.yd*ab.core else 2 if 100*y<=ab.yd*ab.middle else 4;return(aW+y)%interval!=0
+ def apply_main(ab,m,p,n,u,only=None,raw=False,cache=None,packed=False):
+  rows,pE_,ag,mG_,width,az,ay,norm,tw_,pT_,cnt,fw_e,fw_o,aP,g_odd=ab.M;ax=[];aG=[];fneg,fpos=(m+[0],p+[Q])if only is None else(m,p);gn,gp=(n+[0],u+[Q])if only is None else(n,u);ls_=2*10+40+LQ;need(ai==11<<10);wN_=None if raw else(pT_[0].start,pT_[-1].stop)
+  def oP_(ae,ao,be,bo,z=b''):return mG_(ae,bo,ao,be,z,wN_)
+  for idx in AA(AC(rows))if only is None else(only,):
+   fe,fo,ge,go,aZ,aY,off_e,off_o,cR_=rows[idx]
+   if not(aZ or aY or cR_):
+    fp_e=fe(fpos);fp_o=fo(fpos);neg=oP_(az-fp_e,ay-fp_o,off_e,off_o);tM_=cF_(neg,pT_)
+    if raw:ax.extend(x*r for x,r in AE(tM_,norm));aG.extend(tw_)
+    else:ax.extend(((x*r)>>ls_)//121 for x,r in AE(tM_,norm));aG.extend(Q-((x>>ls_)//121)for x in tw_)
+    continue
+   if cache is not None:left=(idx,id(fneg),id(fpos));right=(idx,id(gn),id(gp));fs,gs=cache;fv=fs.get(left);gv=gs.get(right)
+   else:fv=gv=None
+   if fv is None:
+    fv=(fe(fneg),fo(fneg),fe(fpos),fo(fpos))
+    if cache is not None:fs[left]=fv
+   if gv is None:
+    gv=ge(gn),go(gn),ge(gp),go(gp)
+    if cache is not None:gs[right]=gv
+   fm_e,fm_o,fp_e,fp_o=fv;gm_e,gm_o,gp_e,gp_o=gv;zero=oP_(az-fm_e-fp_e,ay-fm_o-fp_o,aZ-gm_e-gp_e,aY-gm_o-gp_o);ac=oP_(az-fp_e,ay-fp_o,aP-gp_e,g_odd-gp_o,zero);bc=oP_(az-fm_e,ay-fm_o,aZ-gm_e,aY-gm_o,zero);ma=cF_(ac,pT_);po=cF_(bc,pT_)
+   if not cR_ and not raw:ax.extend([((x*r)>>ls_)//121 for x,r in AE(ma,norm)]);aG.extend([Q-(((tT_-y*r)>>ls_)//121)for y,r,tT_ in AE(po,norm,tw_)]);continue
+   lower=[x*r for x,r in AE(ma,norm)];a1=[tT_-y*r for y,r,tT_ in AE(po,norm,tw_)]
+   if cR_:
+    gi=cR_[0][2];gm,gp0=gn[gi],gp[gi];gzero=Q-gm-gp0;qc=Q-gm
+    for at,fi,_,mass in cR_:fm,fp=fneg[fi],fpos[fi];lower[at]+=((Q-fp)*qc-fm*gzero)*mass;a1[at]+=(fp*gzero+(Q-fm)*gp0)*mass
+   if packed:return lower+a1,fB(ac),fB(bc)
+   if raw:ax.extend(lower);aG.extend(a1)
+   else:ax.extend([(x>>ls_)//121 for x in lower]);aG.extend([Q-((x>>ls_)//121)for x in a1])
+  if raw:return ax+aG
+  need(min(ax,default=0)>=0 and max(map(add,ax,aG),default=0)<=Q);return ax,aG
+ def advance(ab,m,p,layers):
+  m=m+[0];p=p+[Q];msize=AC(ab.main);asize=AC(ab.aux);order=[i for step in AA(layers)for i in AA(AC(ab.y_axis))if not ab.reuse(i,step)];live=set();work=[]
+  for i in reversed(order):live.update(ab.aux_reads[i]);work.append(i in live);live.discard(i)
+  n=[0]*(ab.asize+1);u=[Q]*(ab.asize+1)
+  for i in live:a=i*asize;b=a+asize;n[a:b],u[a:b]=ab.apply_aux(m,p,only=i)
+  ready=set()
+  for i,needed in AE(order,reversed(work)):
+   if needed:a=i*asize;b=a+asize;n[a:b],u[a:b]=ab.apply_aux(m,p,only=i)
+   a=i*msize;b=a+msize;mm,pp=ab.apply_main(m,p,n,u,only=i)
+   if i not in ready:
+    nm=[x if x>y else y for x,y in AE(mm,m[a:b])];np=[x if x<y else y for x,y in AE(pp,p[a:b])]
+    if ab.monotone_main[i]and nm==mm and np==pp:ready.add(i)
+    mm,pp=nm,np
+   m[a:b]=mm;p[a:b]=pp
+  return m[:-1],p[:-1]
+def root(s,m,p,hh=800,hu=800):
+ from fractions import Fraction as F;m=m+[0];positive=p+[Q];C=Gaussian(2,26);S0=1<<26;grid=40000;extent=4*grid
+ def mass(left,right):return max(0,C(right,grid)[0]-C(left,grid)[1])
+ def points(step):return list(AA(0,2*grid,step))+list(AA(2*grid,extent,2*step))+[extent]
+ ux=points(hu);rx=points(hh);xs=sorted(set(rx+[-x for x in rx]+[s.T]));wr=[mass(a,b)for a,b in AE(xs,xs[1:])];wu=[2*mass(a,b)for a,b in AE(ux,ux[1:])];mr=S0-sum(wr);mu=S0-sum(wu);need(min(wr+wu+[mr,mu])>=0);wedge,ar,pr,pu=intw(A_WEIGHT/2,A_WEIGHT+T_WEIGHT/2,T_WEIGHT/2);a2=wedge*grid;columns=AC(s.aux);x_min=s.aux[0];y_max=s.y_axis[-1];full=(Q,Q,Q)
+ @lru_cache(None)
+ def load_row(row):n,u,b=s.apply_aux(m,positive,plus=True,only=row);return[(min(pair,pos,Q-neg),min(pos,Q-neg),Q-neg)for neg,pos,pair in AE(n,u,b)]
+ d_factor=ar*s.d;xS_={}
+ for r in xs[1:]:
+  for v in ux[1:]:
+   d=r+v
+   if d not in xS_:xS_[d]=bL_(s.aux,-(-d*d_factor//a2))
+  for v in ux[:-1]:
+   d=r-v
+   if d not in xS_:xS_[d]=bL_(s.aux,-(-d*d_factor//a2))
+ def line(rv,pv):
+  ix=xS_[rv]
+  if ix==columns:return full
+  y=-(-(pv*s.d-s.aux[ix]*a2)*s.yd//(a2*s.d))
+  if y>y_max:return full
+  row=bL_(s.y_axis,y);row=min(AC(s.y_axis)-1,((row+5)//6)*6);return load_row(row)[ix]
+ full_pay=2*Q*Q;tot=mr*S0*full_pay;intervals=[(a,b,w)for a,b,w in AE(ux,ux[1:],wu)if w]
+ for r,rw in AE(xs[1:],wr):
+  if not rw:continue
+  p=pr*r;q=mu*full_pay
+  if r>s.T:
+   for low,high,w in intervals:A,B,C0=line(r+high,p+pu*high);D,E,F0=line(r-low,p-pu*low);pay=2*(C0*E+B*F0-B*E)+A*(Q-F0)+(Q-C0)*D;q+=w*pay
+  else:
+   for low,high,w in intervals:A,_,_=line(r+high,p+pu*high);D,_,_=line(r-low,p-pu*low);q+=w*Q*(A+D)
+  tot+=rw*q
+ return ceil(tot,2*Q*S0*S0)
+from itertools import combinations_with_replacement,product as Pd_
+def truth_controls():
+ v=list(combinations_with_replacement((-1,0,1),2));g=[0,0,1,1,2,3];sg=lambda x:(x>0)-(x<0)
+ for b,i,j in Pd_((0,1),AA(6),AA(6)):
+  z=v[i]+v[j];M=bool(b and sg(z[0]+z[1])+sg(z[2]+z[3])>0);e=[z[k]+sg(z[k^1]+(sg(z[k^2]+z[k^3])if b else-1))>0 for k in AA(4)];u,vv=g[i],g[j];pay=(int(u==3)+int(vv==3))if not b else 2*int(u>=1 and vv>=1 and max(u,vv)>=2)+int(min(u,vv)==0 and max(u,vv)==3)
+  if pay!=int(M+e[0]+e[1]>=2)+int(M+e[2]+e[3]>=2):raise ValueError('wron')
+def literal_minimum_controls():
+ tr=(-1,0,1);bb=(0,1);sg=lambda x:(x>0)-(x<0);split=lambda a,b,c:int(not a==b==c)
+ for x,y in Pd_(tr,repeat=2):
+  c=[min(split(k,i,j)-x*i-y*j for i,j in Pd_(bb,repeat=2))for k in bb]
+  if c[0]-c[1]!=sg(x+y):raise ValueError('lite')
+ for b in bb:
+  cand=[x for x in Pd_(bb,repeat=5)if b or not x[4]]
+  for z in Pd_(tr,repeat=4):
+   vals=[split(x[0],x[1],x[4])+split(x[2],x[3],x[4])-sum(v*w for v,w in AE(z,x))for x in cand];lit=AD(min(x[j]for x,c in AE(cand,vals)if c==min(vals))for j in AA(5));e=[int(z[i]+sg(z[i^1]+(sg(z[i^2]+z[i^3])if b else-1))>0)for i in AA(4)];m=int(bool(b and sg(z[0]+z[1])+sg(z[2]+z[3])>0))
+   if lit!=(*e,m):raise ValueError('lite')
+def line_step(ad,v,negative):
+ rows,_,_,mG_,_,le,lo,norm,tot,pT_,cnt,*_=ad.M
+ if v is not None:v=v+[Q if negative else 0]
+ out=[];al=60+LQ;wN_=(pT_[0].start,pT_[-1].stop);zero=[0]*cnt;miss=[Q-((x>>al)//121)for x in tot]
+ for fe,fo,_,_,oe,oo,ne,no,c in rows:
+  e,o=(ne,no)if negative else(oe,oo)
+  if not(e or o or c):out.extend(zero if negative else miss);continue
+  a,b=(le,lo)if v is None else(le-fe(v),lo-fo(v));xs=cF_(mG_(a,o,b,e,wN_=wN_),pT_)
+  if c:
+   xs=[x*r for x,r in AE(xs,norm)]
+   for at,fi,_,mass in c:xs[at]+=((mass if negative else-mass)<<LQ)*(Q if v is None else Q-v[fi])
+  else:xs=(x*r for x,r in AE(xs,norm))
+  out.extend(((x>>al)//121 for x in xs)if negative else(Q-(((z-x)>>al)//121)for x,z in AE(xs,tot)))
+ return out
+def collar_start(ad,k):
+ m=[0]*ad.msize;p=[Q]*ad.msize
+ for t in AA(k):
+  if t%2:m=list(map(max,m,line_step(ad,p,True)))
+  else:p=list(map(min,p,line_step(ad,m if t else None,False)))
+  need(all(0<=x<=Q-y and y<=Q for x,y in AE(m,p)))
+ return m,p
+from array import array
+from hashlib import sha256
+CAP_NUMERATOR=12210454214000282567
+SCORE='18840074671602979298702386477/3663136264200084770100000000'
+DG_=('a7c6f5ba22d7181ac23cee3924dc700e690f12283df9faed88e84318fb472878','1fb9f63eecbea98a2944c83be1ba68da51403cd9ed43b392bce5472569fe1e5a')
+KNOTS=((r'''[-mKPI\6|{P6OchL` K%t}E9wva?:X\8n0jYJ":E.lE8-#.:o`FUha!#9!tsr0IH2a1mAj/atxe{TJ&C#m0|*$(=i4MeB5v,*Uez4scfTtlT2ae.6P="4w`.<,0hUP~QFP/\PB\a-8|7Q=9|ov7}s4P8"=ebg*Hl0VLy=1c^;@oToBhI=f@,&E6?D&:u%*"x$qS1f:aCI=\F ^DRM1gcfC=VpI-V(r,X:OmWU(  4zD.PhD $aqb0$G_,H=lV^Kkb!9'BhxzY\e"Ev.W-W *r`2w4YQw7)0Q=3 mm!-{6zl5D&@Nj)8GV`\9-1x5)C$ARA#+,iv"]%RHKrrTg8Fov<#9`[naU6W4p7Ll,,=Bf1SEE> v*?0.,NPa4)c0Z2W>CNMX%!WVf4v|KF"ZXg~m'M-=[R )s+B>?|(oJ\eH'WBR($^DvcKS(G5e<2:"zl95w!-gJ4avY\T:+?bobSs@$JT_fM[R&BaC-+Xi?ps`74?ghpq%uPVi<au\V^leD8+5!5Akr6ao2xb`|<z{ZJ!9fs&LW^=YMZog$=:"ad0GYw'eM}JFar5Ql~=]S-YtQKn{evLZ\S: 5BqE*GzZ-lC<2`x!Hjw%ymckv`?`fkN*Q_)R{lJ293h`q+^L=7dP)Rn}=A'e8n72M~6qf"[YTf%#K-vh/(3H~)l0Ta3ihuB3hXJ[v<zWhyEBnIO,y^_ZOKyO5=KGCI=r5~d|8>/!;f1-,=4PG2--|@HI&Sq5yB|Rz[=*\x1)VXy,iX[^|qtjr[/t~)YbX($41%i)p`<)^17vb*Hl=FXE]4G>^=8,aN8t.B>gh~j.LW<pKEa3"%0id}gXM-6\#"A^{l.?+\`t[ <[ni{h%"[:7Mkn;[gh}:c,yukLul?PDh`9h7_E=45y>@LaeD\##8v]our8FSK5ani?}dDvL;s1+:b\Hq7aY)nJkqWqknr=UHz+r)Z~]G7L;Na{FWMA+(CCA`KxRGz:EjxME:)sWg%6-n`wGC]bXDQN#-),E{XP`\qq,:)pd%>][y8]B%o'~W:u|H`t7S}EK?zi;JcE5NW`D-Aygd#y4Ls_wE8mNzoRBqi^r={FC^ea)Nli)JfpHBZo6X8{_YMq 4lf+!rqvP`c&exFsyM9y$#"JR1E`Dq;;571qlGu.8%!01TH\mQw3_%86|/y<1FstQKz(IE8>UI2xonHU)ikPOBB];l@'x6YJ'"VHZx9/]plR|!yNZ,Xe~_%DTG\jc91Kk\!$OQQO'86?`QS}5[xG}$iC[e?:ZzvgkiVx2g63]Mp0@|mqPJ1+nZH>IkQ/OC uT=3:.l!k?%I0|V,[e@D;Fb]`e&<>l:3NWNuXiGO!la\m{[:>Kd3%--1EEz,wRc4;hr:(}n%n/pvrSOR:Ip{xgH,+*k)[J-! Xn-&%W;P#,%n^*R.C:8G[v~g`ZNTMWO~e{|2F<G9ka>yukQfa)vNWziHE^K9eK|x~+:TB[G}TxfLTiRo1!|]G7)(d_dSD{{<*;r'rk}jDDvL(brLM6 z4f?G[w*zILL3{*" =TD4"T-f@nrv}-JF3S6TI+u#@0j=>`{}c4tW?nee`pq,VrJD9~=I;^e[j [~]v|dfLMUK2/JAKR1"VQ{IpE}'a4y0fUb,oY{hX1:&lJYme2# s_L28.uS$-}G3r<|8r\~u#@4::lfzfl(>"m/`^%VM!%|jJ,{%>$wvwH'=4W7!<4mFVBL\vq}cS&BT*I%yYfg~Q1Zw?}3_y"ri".f!m^I`,#xh$ W/;,yOo&kRZm\Z.2PqL#`)D,`"/7:$?+]&cXSxD}V]~{YUcC'I%Py&*DISyX$%G`2XGFk/l~x\^L20;>pV=&&}:RIZyo]6!z96AFJ!<cyH;1:M"v%~06N! !q3A:e}!DIV%Qs+8c#WnaJ8JMWyyiaJal=JKTye=Tvn'cqJhP'l]DX0rnT LaX4bt\tFkG` M4Cnl7X<FwV-\h`@}8{.+Z&}>0Qs:[(Fhrl[wQL'YnQrbz-3;PoCgeA@!c7BQ}X4Rn3QKLehX<y+)%9yVm{yI^}:oWEW~Ys1d+_gPW*.q$IIkGvY^lBPU\p\PL<[,Oi+#[;y78U:"=E)|epLgW) \e9+6d<ZYVe6)q^lA@;=r%D/Bgn0"(CXhjC#M\mmJb*(8QGWJr3M1vz,>Q=H&~D^#TB"S&sRZ2~FKb^n8}d,#I6gCvd?Xt4=x=:tGTjulby^>VB&RM&dN}]@\1}t4so-1;%{MMEFKI0gy"s(E`AIjD"awKKv!y0rSc@@GyS}4[H\KF&wb3.1^tbRuFm Npc@FQF*kE+{qlAXQ5fo3+IMpOo!0fiBw0N!=K;\Em%|$*QAs.|XzhTSSdh\pHv6#zuvY:<a?eWlB!A`pR[YcY<aw(:^\k6iu:izft+eprcWA64qs~0&0TjN=}\gHk'5Ui;tVjiKu=buRCc(JFDmmE{ZB{gi4n6C`fS5O"i~?]a+U3g=D)FOu='KG/?(e oo!lGql[@>yQ2gg&9T#~ty6*<-dc*4PIdQM_[p57`3$ito 8KA+u![D!IO5$zZ\OdMa]yL4G&\yU~\bk~&q`}aiO<uM)|I`a\$`#+"4s01YJ4{(~bi{C)#;$_K.1~x+][n]"w"m1vD.+[Pl*}jyJ/IuzU4"eC`}):Ttpa{BY&Whf o840/74k)k*j#~$Y6lYKvV{g% )'Ng^,mQvwpSV*@Z{3.3?5ME]ybg8l=Hv'OiT^X^N!}cTWhnUcH~\^d.1%ws6(P4.fuZ^pi F?g$@/oAW&>?l+..+<4g@:Z],qqC|5G# #b:5_/$m+XPN$ga{oP\-&[ D<6lI%(.E,n8Pq44a'zkGb}~Yf^iJP]'OxpHKdV4;x>WU',Z8;n/aLmNr*W?tT|Gt-7iGDn\>-.t9G$p%*aKstv3n-Oq0Rad(nTw^oWKuA+4W{X-]|-vU,B/Qo.``_mPHq /VEC$uNL0fwCyU*p%WvF<`5&td%+:!Lh|4 ^n/."S/A1<0ZRF1|BK9_O {[VWi^5".,uQg67Ya5DqTFR6tk.|gM}RB*8IbI*@f%?Y}9kDmOu$*-6>b3KbeX,u%Ve0<3343#pHNA*C[CQ@TJk2m)?c:,Lj[4<\}+t)2A)T]x 5PMd HVU$V)8?eSAfb^q0`^{U'!{,;3Wf+J8Du0k#;=>)KDl3FJ1k?TS92\A~w6uQI6$UYV Hp}o,5 (st@."0%CW2Ay"xemn&kaW`U"zR^t0UpD8#Uyeds4JNDHca2^+,4TWzA4B6>Y|)BNznC>N'qrA^C\Kz?is89x$rY>S#YIf;<=QY $Y4:=]<csV/Zx5b"V%cg@&@QkSB>0.`&->\l|m[MEMA( V;@e Yo Q|?3w?h(."[dQcsk+mtz33FEe<)sSM6uQ-9~c6,Nb!XBK'.>sty~KP[f:WE9N[]Pb@'&:'.n<nj]pWC}?k+4\xS !/T6>{]V"k/jX(|&T&N%7}%A~.Q>f^":Nksg@u1ErW8A3! ~[8ILI/naX@cFG&S3U`>*:e]3_-#a;f*d;Y#asLa%49> !E&&zD?I\b. \c\Gql2F[1.L4mKAc}*&vyRi3JRg[j+I)%jQM+aj<Q:: *;+*Wz7ny^28X<&!"U%} u|y#y"::;DrPN{Y5ss`(N<%v'D8EX{q}xM}qp&O";''(UjEOX(1_n6aJ7b "hwpA0e-T6u(w?.|9J]p6z0JC$Q ={l,M>/0-8=^pVvN.%%SANzGCw9f0N/3n(q!0ht]lhxY8Z-aGlD)s\Lw@d!sYb1RU?xj kI=Yf4X{E6 ;83@I3JnU^%H/EpZ5wYPoVfkCKxH+'}Onm6+NFfPgi!yTkI[lrr40B3c1K?|_+-%6K"cOE/LAuKsini|_~vWhH]WzJ#Y|0WScZ>ei@GTT<vA1kjoZ2YK;r%o/O(|WSIE7Cw00hhkMT.][H^TwitIZI5VDWnbQ8/b*/xa'uk$}_+%ALN0HY\T*&_O3dQ 8'@\PN]SV6.bPc|O" 6bXCTJ80B25218[_}g=)lR.^6'A1ZqOG4Elw\]E;~2BHR,ALL<m]&vJELNN+{LxvnnX,FFz'L 0[G>T&GtsYf%M(;y3-=/iG:W+aEuE371,a#7yhz\+ob}75]R{kMs6f(ZS!AJF=j\7-*!wm@q'%a]6hkJU0;@(8<f6#/4=LBg0G~^jz0V0!mN0E5+ZIhE21rZ?WR@Q86~$Uj='mi?'qiXO%i#.Y<O[S!4=%3ncDJJ2pg5wVDtU7g2/m:)=RLnICj\-oGE_e]mE5)_;*P-8-XLBY{DX;WnJB3hJ#*0[FCr`Caf0R *#55@fqe*fS4h"-y&RMU|^>Dk6"nW%%MF$TEaH+UvbwG? ;GjTS=x%[4C(TFth@2b^?QL#Iq|x*fp*74wRdJs'1*@?MPK{V18DJ[VO_|tJY1`[i&17x~a3"PTVzKz*nJ8DhCXn/fwBb(H,u KfV5TcwH|=]Pe>c_bxGvI*'(4(jr81VyP`Dvu=|UxNUM-]BC,~D+d5cu=58:9WD5~G$2 +,@CC"@2\PSI"xR'bWEv}a~^~u-=n@ Wg-pTVKi#\}cj\qqG<Z0a4Zy>-.e%!~_.ap6kP4^OuI2p==d0X9WV6DP|[L%'1V|y9$tcz59D;}SeEM+@5bnWd9!4j`(u4%8An#AKo_H_8glbk|8z)oml\KrYz,Rl02>t~7."XLkYSN@hUdJ!GU#cJ>}IPP?+zs^nF=P2DfGu8>Y,Sk;udcRm6"\OfT~],x6<H'Vt[CJ67"L0Y`]~:$\KoR~!Rg1DsDM&Xr_CBT'7%*K2k)z>j34 ,zR'l<kPRkgx:!jRl@L|Y,KPvQDd\"op(@5Pl1!.o.= xYKd$ **/SwEh8g`~6dOLG47`L*(]~!T>fiOG&T~:5pU?JnQ<f<=e_KYJ$V/#Wl&0)4/L#9lt4><K49h]Gw1*k&pX.?Z^z9zjm"0i>YOpfp\l(@"PgXT).=ot[r:Z$ZT%(s"k%e~MZ9^:K.I05P%uLPyd@9s&'Usi8\;+qY<7U%>`J<l08;:H@,Q/Z>W l}RiR2[3vR:N{()|:[zW3?4nh]&}f!a`t_-u !($}7_ikXWDqxg?[_?(u,xAfJ4pu}S-2;B1WMkng`&0+oQSaj<J0EgzUt<II][@@/Z!aeasEm3ziP?A>MO$P@?P~,v&4jqNh0TOE<uaDO0IV_/D`A~[GLH>t[O3q6_E BiHsnArBc|bw# W;jO|&05a+#l_8k^wDzWeS{%jlO@%8ntrbth7MPDwhVa|vLY5jFg},#r$V0G${qhAWH<YKGkxyg$)6>z>}[4_abXs6E^vPETk=+{u8R+x ,jz"Gli.%&&wxRSyer:"`4eh8%k8p!P5A7Z^\[z'h~`%"iXo<=7z*BJTL+onG)%/6\:x$^fJEkrb+2-_gE)v28`XrALO*6bIvM%w*Ye4-K,VFur+/M#)#Iz@nx+-SE0vVs%{Ho!Z*%tBe$+Q.7C(Z"`-IO*p.;$OpdD!QXo8K6dFn"%$H<82 Qab^!rGN[?;>FffRY:L*~8D|@^9mi}@Sl8pw%xRt>Th@9p5IMN|9w1UT9iOKO/gd{)"0_R~~Ll\pwsHTy|WTE45\lM?o&tp.d2Vho/d,*>!<<*z%WY9#kG@@FG2Jj@YV<+Sp{myZM$F]ZAm@y7F!,iOn)gj|:&LsD#9q1AYq3nMXWOBRpN:!&xXc1#;#^@{7!fr Hz=DgnWNhvSUWz#B]Hl`$e"[v5e6s[GNQF>8Q_JK);{p.o&$8fOT TZ)kE3=513CQW29160(<l2gU:x"XPFT<;N[Qk"j{}>.I|4>{C$MX`RTqk&.gyLQR,(Fu<@4wdbq |B~=XUd28?k[h[_Uq 7r6"BSNqL^%u#N[gT"hTCKGv?=q*T{y)^5EV+EI$#'X{~CZa,X1exB%|`A2h%Kh:s]i^~+VA=@)+4%v-|.O5b&u==Q;EvwP+SbXe=X`H"3lb}57ov5Aa7CGp&sSytg0}GK>}4AJTQ-|Hc\=G02*fmIgGq@eJPFa_ZI.c=N*z'qjx /M0Vg1f-H>u;4:Jees ef?_}+zxdIW-BYonkgWqP?@lo}g7N3Gz.L&bB97G4Fw<3.m5DTd;l)amrF-t zib3<g!^w.M 1S"sz+I8.>/:/OAWg%OWfizAEN? ^Kl(';}~.cVM"KAfz`rx?YHyJI0M2l5W0]9VU8%E<95(},mpNr'teMA 2(sDZ]](4XDEP;0rdo5!ov bZ{ly]K{:Xl='69KNk=`'@U{d}0#`eoumW_}9`\B Y4S.}8T(@;m!+c,Qa|3QL(G<85g*=s9["k}UCUaKn'ua,IqsH}$\kr.b ZgOgX\j,i/*~PY`O<_q98d3wI:a.wn8iE|LI"V9<G%5[:*tfRT~RPuf8)IY233Q[(gw1S\)SI^.OUtt]}.>AljU1A3pDh=%GfrWUoVcR8')b(UUhw[fbb=.jc)`'1H?zQXhrh~A>sG^\[NF_^lHf6`_@I#*'93wGy/yB`Cy<$c6s&]f@1b!_(wB:oz~aKLc_s1Jl/hg%>\q*R+teo>g$h?n-teNLVLcax1!l7{Hx/2n[a]vZDT=SRkOB$[,mT.EU$e+_&i u4;(<'2S?zakd!6=U0QJ{qM"``2nEW:;pt;GS!neh7=!SD1<LU`?!:zC_Q~=a\T657VO:.)m:Va0qjx)E+-y{^fe>fD2%QO+MC])Hk2)WoaiXdI*=a#T,w1v=;W(7O|eR5?$)L}SUyq#Uy#\cB&-3P&cfUysD#g<IMgge9XssOe/dzRTM~Z<"^BX|/}VTAdX.D7Z8(wV@WFh*o8bb^RRXmB5thHEhYAv@w G}X&`Vo/>:4b/rV@TII:n#af</Q]UQdeehs|zX,<fSl'GLF.$m4"m5yv1wGeut*;8ck?iJr'5MDM@R8jS0H%/4A RBy<|'r:(rcD+\!'''[:-1]),(r'''!%49\JE=TcljD?BR9&w:!!.e&q4yL}cak(jh{[:G<,F|4c_JQc2Pk6mk/Qa.ND2b*/_2j+I-7zKscQX_z;/5upK/OerlyErL&g}-A+'YT~gw*coM;j*419x~XX;l!Oh]{1#kZ{TtE>J\q7J6@[**6HYoVp7xE${.{dmWO\[[A_=zz~4C'unUpz*?CDD[Olle;\|(._X'=!QV&b qYQ(*+BiI -3DZdXWw}j8f`JHqCD ,W4.}=$n!3ik>^['Q!8!5 D[9X}hY);n4j;]m6U~HFM{Ytu*?d"Lcsp3^^#-8fAb`puFE=;-H.IdVzMy(JCkLXj`JlYT4PCV#)lloV|r:E]J[ol;pJ%=A}w\^d0!5/%FNo<jk/0gOkP|XpyDy5bv&'XhM`Z/E?b7HdOJ8qU)JEC]b37[5I> s<7~?}SMyL1sQlNVh9$8N>bmua"CJn1lNi9bsD]kIBj4#/O+K@;3%XJ>.KsM#)sa* k.Dkvtgv;Tf)U8yK\VS-IR~V:PNEPa0eW ^]}F>4P5heq|6P^*w@$,[\Z].Rx"r@{KgQ6VB-`:oVqHbi`<'Z#WfkLrtGK+OC'6q0(x+y85H"snZNfLa2QcEsW_~9z+hzo|dHFUH*x(gTHTdQ~~MI\#?(qt#U_1~M/@Ugxpwp;*3}gEyw,|ex``&PHQ[$09;SE227`d8<_)!-csULPAsxp$ESWTa<eU_:x+()If s^XhM:| U:OeS3//DT/-<${J#H.nFr:-Uz?Q3ba0ttFjg-S;|16"C`L>P${wC|#MceQl;yj(Q"pXKgK<~JK02I3#D!A<;YoQ)?o|/CK{&OQ(Ox9h%mg}]Oj+-U~3^Q+^I-8+W$y="Bo~4#3\i=2q)|;l$wyP~Q'g#rff^1\.v`}jii_HSy-*W-=.Y#!_7E-0cy#=\#7gM|QW.?w@yala#1aL}9oSE)W@VC",]3.@rwsOd7523d:p?)g9YgjM][j4L>cB'g4bSeQR:PgD1d#T^(KJ@u3~5i\P6=gPRE>NaN^2nBbZ/ b mK`aif./4pO,}KkM.~@ufDPZ0#EK RRp]0]8-Abyw;8`JV~V<kh"HCO0blo!Y9pnG%=e%Z,2W-1Un9j8^S8etRO6]!x<Tq+&_h~UX/kJWD#/\Su*w%sODx(u<N~$]yQH9*=y.a(@)\U=<ttc4h6~T4q]$>Aj@p:7|va,)ySHQ?=UL=U7_^g5nT}7_a/$Y9>Hyl>9@"7taQ.6\x<uHd^M4W[_^h M`5lGw'FEgZc|\ntoic@1#?MxuZ8:Z`8jh!/OWY0L]v-t`?qW-`]GVXzSVH>K/"gc,[y#Wc_o9^9%[8&j3G4k-LQt!>v5RbckLX<A1~X%s1jh3&90g&?$g[ZnMx*+:F6Mfgwi"A<8m7+XLSZlv/qD_D?MEMD,L1],A`'>|3H!X *bA -E2i?/\(iP1?zg7]t&")nXBS!{z{cg$D6>'EW&$nvrf1g PmGCd{i*IUhy\C? 4}T:SAC)4h3^ms,I"/2#Zu6Z'G~;Plr4-ANj]?lp-P*y/L@P_:e]5*SSgssmO*P#XsTRwoM:55e#hT1Yf*3uP9l:kn3f/n&0O>Nm32YQi2XdH37o#T,I8?=#-cuZ@hS9Q[].Bq;/G0$E>.p")~B1Wj=8W=)ICJ_;@&lGob\-L`a9 P{EfmntsJbST[i290\\p5sv(kH`r:D7$7s>1?4^T7qOH{V'bH2E5L0.-%T07-??Dol^Z3xWm5%u>,1V.Z_e$"09=\?NsvMX@WK'E<Gyv#^k[2/nJj?;t3)LQ_3W(CyQTW818SA63](ru->Wjf)L'{SSjW f~$#?iB:L7EwMZ!)_Xcf`e8(2k&:rQ#g=(~lv6km2M7r*gVA-KrKc^ayxqoe%`p=k$c4GG~MfB42;d>js6MOBMoxzILLI%VRVy?kT8j0ffF.n|SdF~h%4gQ4Mx:d]n"iFRFHd1^]$wAND?"$H,K~*__!gk}!T_Ae/ssMing*eBEO/UeyC0a]90O@ULY*]P<EX;4k'&*)V#wR|kM{xJ7MVFB`3@9-c_Ldn>`/XZ8N-]$X:Us[54`M6QSQ'1N:'*`*'SaPogy/29_7'fl'o$m+gK+,TMxf$F.)<|RQ\A_3UM >ShTaoz4`BwsT#!qBGp?RkmzK!a%@KFO+)].<O)5.Z-Ic6\O\-TWhr5%x;Fw'a&"N7?:.8)*0Rnj4k94NF9B,b9G"(O~C?Bj19nTU3[np};zraH'9`<J1t|H$=0J`#Ju"-1r,M</lY]K65WrQ!eP7Pm&zwq@a~J&S[asLCe?";haX,S4.RUo-hQ}bqB.9Va`teR#|>QnaLkiEmv+Knz~XNiWCn)%dXC:HUL4!:\_[K tf#3_I%wWpS}`E{=Nl+^uQXJy;k[r%:5G"|:?E2L_yjC)2}!`54Iln*wm@BbnT+8+Uo5RdOBY]i?e`+dY?&wuPIA[NrOARKO%E|ch&N4,U Fq#oXMBSl'xiN$]' n0Vq(i[S8WO6oi-VkdHTT9*<s<Qg_p<:a,_&2F#Lslb{(2*@B^&(?tS1=BH9OVASsj3.TK(N-)wH=[[Dudqx-:.CY!G"Q!/,FCUOD?QMwpRjn,3A:dmt7ZQ[@RUT{I2eU3"p?]#;"hSZA)[|>:4!'o!-<BezOkxYB^3GQ?oG=/mvt}c`T2A +]!&`!]k@$*p-X3ai'$uj)\8wHXEUI~8O=lP**="&xlN]X2geIZ0vwJl^x8L]3s)wrm*FK*/*sy;*f?"FFJEzdO$e^*r#JHQbK:dqYs~aJ9NZ3<69G0!4f1E0D-$TKw~@/i}_3b00*y)/w#EE|h.S%=5^{*M;LO-ys*=LT4>{WGqg!uLl6O6d\1&x:POE{T_i5g4)`(oi^#ti<P@]56Ojq2ZqpaRY$Sh<3SUJS_]j!T-).O4EhoRa02[>oL8mxvZtAIKB$!byrhmJCmkKA#o//UUg9RWVF:3rx+Fy=%-/>4<'v@qLv#u>d$:sKn~re*R>:.E!Qm+2b1g)GS="aAwg4tDa"yt*?'64^yd@T)^]Z;.7vu8sDhKN+]BIJZi;P?YcA46]6DSq4H-2k/Q9~~y!lj\^*VtBgR?:#6mm@3H>@=,FBn&'6>YI`E33^bF?b$IXwh+TIwxa\+N'4W>/VZsS\;20k&u\h$KEdf(zmH]*> 0{cEB}J`q\wibPPTPDY35q5k:Ch&rB0'H'Xk@vRaNknC%qoI,B0Gqp1GuktC9W[;=5jU)CKTuC^ _l!}=,&J`:*\bX!{,v|P(MHJj^JWY^k\Ix}=S};$gO^MRf@i7x5Te|*igxp3@A="Bc26}5J`TW8xV`uBfh.G]P.u?j=+O>BPdeq/2ER<9]l8x#"W,9U Y>u$#n{uN3`cL{{fC:%9S&*6e>2./qt6mlWNRT1Qs.&)(@QY/$eM`\rW<#K$$^>C7b/k:rkq""F@g86=GwL/+h;NYf7;[G]e?qhH=bAj~.I2(LQ?>aL5BV8VafaE2Ik3go6T4L]}Ak41"\i\_h0_LR}2\T~=+b$6kbJx:SX6BAWUim0R!Kw*`>_hH:4`O.NI6n?1N{6E,q%+Au<#OYG.*s%]ksm@B{)>,Ge}#GXND(Z"=B7`b11ZRHy,!S|2*.I]W-J,r+^;r^R4.oFyd]{A"5)Hur4~z.3KK|=EN>oFof}7@'C]/f2`u4M[SJFcEH~m[fT<u&97"AG-_W3h>$W&m\`ztWV^ZIE2;r80c'&IDG*O=3%_8g0mU87bmh8SOA0NAE<W[BLYFz2@)De0UjjGf"*0q?&vJ7TLt.k."twFh8lU`ZsqW=hb-@:7Y^zB1f?Yk=|Vf<>j%;xGPjh& *%B.Bmb&I}Q"mAYn4+y@UcC2h|xg?HM' _tm;ZaKr%(%dBI`W`UE>)w7@WWk]1NP$=oK!_8?\xa.^y-D_M6/>rz{t-5 U"/<JJn1=n:&ak8aNzJcRZw}@"/`C5E*]>BVUV 0\HPCd+=AUb+3DN dtbO7kUYA:}m?NGN*A8\0<1ho BA&wCp!XZG9A-2F}JW^t_!&lXE{c0xgz|;;RMEHV}wGE{#Y3B,Yam"FWu3$ga`&5U[{\5pgmIHg4BRS_3V "/0^847XcKgC#G7<-E?^Tcl"@<u)WU0g;#lh0@9mV4q1m-C& ];[@K+{:oyw"WxG%:}M-x[g/pcm4jM|`'N042|u88U29]&m/,Lm?OqcGA69pX<=H+rVfuds5bqVJt}'oV1Gl"OkqSYt3qc;6ruQ4J'@|_T88)|n+zb]OnVB0OCm`=Wek;S`gxTko"LmLB;b/$Kq[BXIxRIo,*>l ON]#5 kp{(}X= 0P~Y~q+}w>K4Q2{dRI#&s)z,2QDgOf_Y1}1hL5Fo$} ~NH*h}){8D},*Hu3q}6AS"3%`oW@OB>g[#TrtZ@GZ,~$Xdaji)g/;O!lt*xeu_2f)CC=}]o)M22auBiN^/rNCvdxM3M'~rDjDF'Bv..)D_!&x+}o~x,>kvoCQ]V%-S\KsFQhZ{+mmsL>d+Jn%[ TG]PlO&JKw=L|Ovc0,fL,%x/W[r?Bvh>qlwS&n((L>=9Euj\J|dytfyx P&JFd#(Y*LO 7yANA))qYuGZSTRvoj8t#iYfdL$/o@33q*~xQ=},M+Z \h^."wk:`XwzI=tkXF /GC.xb8z/H!]2D%GFE|6<bZ_pIhJe*jR6?a? N>tk,z7[Ze_y;G3w'es2*"#^*?'.,sn"0M&6D1}A}o\vjCcyZo,]{1P9?^VLWFG|9-y|`zhjFL\d`f@--vVO7:$Ic5sDj"Qq05Kz\naC[kX(p0L`:mv'jG+~stMt,{pjf)U|zX0+xua\$Jhm?s%AfQH$jj63;L]<DKr<(g Ab!Tn P4Y+Of]EF%ZypsQT 6WO9->X5#.{"zyxl_J}Bs#`qK[~`+{_rZA t=3is,RiNm+MZ G|X;uWh*Ff)l.?KV.:$r J<FtW"2D8?Y6C<;'5%Qb7!>-Kl=^shGm+2htiqv!bU|KwmG$_T ] Q^_zdazhUH^]Sb:+`({SVMts{fg)ey<+8sn1uk1C$N(G~'?"i0|\oK%\e5\No^4y(v}Qa.-zQ0)bw-p|YhPn8G>N`(i@0'j}B{-j61x|_!ol,E<B-a$?UanKH[_QgEE0k\g&1_Dbp@-"t0v'<k.T$Y/wbi6Y}F[8e!8un%6,fuNE#6A]+=+zF)F|A`Q]-Eo8tL{.5Vf_KLN5$Utz[*E2A_')-%O,F6i9OpWrUhUY5y IXwDy5`]w1jjFFLh*EHJq;;i.AI>u]D(/`km.'YE{|!A34GTD`.ZMuU4lbkz+1 O/JxBJ-U=D!Vjf+vH^pDG2^M}3%'W<nmm%%qG25-y4`6Z.c0c4Xyv<9oeXD{\>gk=9.R]r#}l9I,}\u6w}l<i&q8-W}/9M{sNmdj"xhTR?_1q30`$6#pLP<jsU4U[`P0E0 q@NL%QJYK\w#`&UO`T[QteNLuS_9$) hWjNb@28Ua"Umr[ceQw?<qX!_T>:X{_bb1OSZm_R#<Rdca`4XD|6`+jZrQ;c5>Cn0G5oTa3v%O", Gy%x?PKO&~+~v4mc@dfD,8;Wy(+"g)!ioTlXUqtD7*V6~e]3<ydM*Q:BN,N<DK-[?.cPLJ?j0'8?+SE;-rSLSOv'y{Ve~$lE`50Gi@^PCv~GF_7vehQ _JORtR*xyQ@WJFYFFL|U$Njx-0K\@HzZZ-1BRq=$GA=~@!:%,25~L{?_(#g*(bSZZj-d(Unp0lqwW(w~wZ0<39nQEsbo3.s+aK@tlD%0!i'=|I""PhOq'9Ra)eH=*?'6]|dy)U5ui9I'D!o4OmZ"@-yA!@v5"lE;1Cw,T@)2Q)vD|SY`kFd^rDvsjkt)Wsh/4W|yr`=gmWqPI*BcgD(?(_7cOuZb nKZPi4S"fI8T4Kp$4p[7T1*sAoI!^t(<*o^&S+#7Y*N'iH&Zi7Z*1-\P|$N].e==gV`,Yt`<A6@+#mEeGswtq!h*tZ&n8i',`, #o/rwZs!n=`/?2ibfvMnu$<MYWP4V"${9t,OL-4uwvnM4Wuiud$Zkx~'<PEe3)o'z2lCl]XbOG,=\63vbnPKI*;)Wetg*yc&cEQKMw9DUHU+6;=lXUC^`W-K$WFLzW%xaEU2JXtB]mx[sTb"vS@%%-(#1L8gUotSGS8~mVCXh'7Ugk_WN,d`\w"]/zY5 0?8\}/c=MSU@iJScfm*&+>T}v?<cVEmlyT-RFXsrXqJ4qJ~4hM0m'dKYD^rXo`SlV3g:*D_6l"u/P|-J[bQN>|Gqkn@i92|W\6.iQ)cO-rj~#t1OUSPQe!j5g!9d_,eh{]~<)0O+TxL',|E};kM8$KE+%l*eQQ9(CUl)~iGa#/-LsB#`|E+EU,y0x0Q}[W">|R1lM0JZJhP=Qg?ThA[~[}l.vJYy1p{{2x'~$Dg J,6ix`P$QpM<:UhNdx,0)*G3dUMM&%cq=ae7$E8C%",C3n:}wq.6!ZfPGy8rdDhu+Q^yt]]bRjfr=ro=P-^(u\ob\MaGZn~vVB=ih@_)fWg aecm^U-4f2*26@+gp'V]=4%&DBdn8b<&Hjj:7*96B+pj}m8}LO5bviBc"H3IPvX<D67`]$uva-*VWAZLEpU+>~-@>q~Tp\<X3\^x,3ctkx<'kh:Wc9%S(`6A&iyl%:w.igtqj(fq>\U1U1hb1A2Q)KC*c35!0$=NmRsv|0!; H6J6nr2Se5;LWpy=l #R\{f;?)h@WA\ksS!r/!$Pmx#[YfX#ZgR30'2G737vfAuTpj _vux}v`\QC6L:i[2RU:.HU1R.tdLHoiH3'e3W3poAFz-1TfI^qzus,jqVl%r,JEh1zo1eCu?-nx< {]TtkNzzll$u/O$+FeOfT{t1ajby"T&#0?ig$uYn/M39Nw!4d-wBU3<:yfmU<J5g21`xYEc0h-M7+'1{(kRSfGf+$*Z ^u!'''[:-1]))
+CD_=3
+PD_=10
+PATH_DEN=121<<(20+40+LQ)
+PATH_SPLITS=12
+PATH_LAYERS=3*PATH_DEN*Q*8**PATH_SPLITS
+GRID_STEP=1250
+ROOT_UPPER=8158
+def positive(a,b,c,d,left):
+ s=[(a,b,c,d,left)]
+ while s:
+  a,b,c,d,left=s.pop()
+  if a>0<b and c>0<d:continue
+  h=a+3*b+3*c+d
+  if a<=0 or h<=0 or d<=0 or not left:return False
+  left-=1;s+=(h,2*(b+2*c+d),4*(c+d),8*d,left),(8*a,4*(a+b),2*(a+2*b+c),h,left)
+ return True
+def auxiliary_path_tables(ad,laws):
+ rows,mG_,width,full,norm,aA,tw_,pT_,cnt,residue=ad.A;al=20+40+LQ
+ def square(a):raw=mG_(a[0],a[1],a[2]<<64,a[3])if residue==1 else mG_(a[0],a[3],a[1],a[2]);return fB(raw)
+ def append(out,A,B,c,factors):ma=cF_((A-c).to_bytes(width,'little'),pT_);po=cF_((B-c).to_bytes(width,'little'),pT_);m=[((x*r)>>al)//121 for x,r in AE(ma,factors)];p=[Q-(((tT_-y*r)>>al)//121)for y,r,tT_ in AE(po,factors,tw_)];need(all(0<=x<=Q-y and y<=Q for x,y in AE(m,p)));out[0].extend(m);out[1].extend(p)
+ sQ_=[(array('H'),array('H'))for _ in laws];crosses=[(array('H'),array('H'))for _ in laws[1:]];inputs=[(m+[0],p+[Q])for m,p in laws];used=set().union(*ad.aux_reads);empty=([0]*cnt,[Q]*cnt)
+ for row,gets in AB(rows):
+  if row not in used:
+   for m,p in sQ_+crosses:m.extend(empty[0]);p.extend(empty[1])
+   continue
+  prev=None
+  for i,(m,p)in AB(inputs):
+   fm=[get(m)for get in gets];fp=[get(p)for get in gets];neg=[v-q for v,q in AE(full,fp)];pos=[v-q for v,q in AE(full,fm)];zero=[v-q for v,q in AE(neg,fm)];lanes=(neg,pos,zero);products=AD(map(square,lanes));append(sQ_[i],*products,aA)
+   if prev is not None:earlier,earlier_products=prev;cross=AD(square(AD(map(add,a,b)))-aa-bb for a,b,aa,bb in AE(earlier,lanes,earlier_products,products));append(crosses[i-1],*cross,norm)
+   prev=lanes,products
+ for m,p in sQ_+crosses:m.append(0);p.append(Q)
+ return sQ_,crosses
+def path_probes(ad,row,left,right,la,mid,ra,cache,Pd_,jlo,jpo):
+ rows,_,_,mG_,width,az,ay,norm,_,pT_,_,_,_,aP,g_odd=ad.M;_,_,ge,go,aZ,aY,_,_,cR_=rows[row];fs,gs=cache;f0=fs[row,id(left[0]),id(left[1])];f1=fs[row,id(right[0]),id(right[1])];g0=gs[row,id(la[0]),id(la[1])];g1=gs[row,id(ra[0]),id(ra[1])];gb=(ge(mid[0]),go(mid[0]),ge(mid[1]),go(mid[1]));df=AD(b-a for a,b in AE(f0,f1));h=AD(a-2*b+c for a,b,c in AE(g0,gb,g1));f=AD(a+b for a,b in AE(f1,df));g=AD(a+4*(c-b)for a,b,c in AE(g0,gb,g1))
+ def odd(ae,ao,be,bo):
+  neg0=(ae<0)!=(bo<0);neg1=(ao<0)!=(be<0)
+  if neg0==neg1:v=fB(mG_(abs(ae),abs(bo),abs(ao),abs(be)));return-v if neg0 else v
+  a=fB(Pd_(abs(ae),abs(bo)));b=fB(Pd_(abs(ao),abs(be)));return b-a if neg0 else a-b
+ def lanes(f,g,scale):fm_e,fm_o,fp_e,fp_o=f;gm_e,gm_o,gp_e,gp_o=g;m_e,m_o=scale*az-fp_e,scale*ay-fp_o;q_e,q_o=scale*aZ-gm_e,scale*aY-gm_o;z=odd(m_e-fm_e,m_o-fm_o,q_e-gp_e,q_o-gp_o);lo=odd(m_e,m_o,scale*aP-gp_e,scale*g_odd-gp_o)-z;po=odd(scale*az-fm_e,scale*ay-fm_o,q_e,q_o)-z;return lo,po
+ def read(ap):raw=memoryview(ap.to_bytes(width,'little',signed=True)).cast('q').tolist();return[raw[d]+(raw[d-1]<0)for s in pT_ for d in AA(s.start,s.stop,s.step)]
+ d0,d1=lanes(df,h,0);e0,e1=lanes(f,g,1);dm=[v*n for v,n in AE(read(d0),norm)];dp=[-v*n for v,n in AE(read(d1),norm)];em=[v*n for v,n in AE(read(e0-jlo),norm)];ep=[-v*n for v,n in AE(read(e1-jpo),norm)]
+ if cR_:
+  gi=cR_[0][2];gm,gp=ra[0][gi],ra[1][gi];hm,hp=gm+la[0][gi]-2*mid[0][gi],gp+la[1][gi]-2*mid[1][gi];ym,yp=la[0][gi]+4*(gm-mid[0][gi]),la[1][gi]+4*(gp-mid[1][gi]);gz,yz,hz=Q-gm-gp,Q-ym-yp,-hm-hp
+  for at,fi,_,mass in cR_:fm,fp=right[0][fi],right[1][fi];dx,dy=fm-left[0][fi],fp-left[1][fi];dm[at]+=(dy*hm-dx*hz)*mass;dp[at]+=(dy*hz-dx*hp)*mass;em[at]+=((Q-fp-dy)*(Q-ym)-(fm+dx)*yz-(Q-fp)*(Q-gm)+fm*gz)*mass;ep[at]+=((fp+dy)*yz+(Q-fm-dx)*yp-fp*gz-(Q-fm)*gp)*mass
+ return dm+dp,em+ep
+def pdB_(left,right):A=list(map(dF_,left[0],right[0]));B=list(map(dF_,left[1],right[1]));return max(max(map(abs,A)),max(map(abs,B)),max(map(abs,map(add,A,B))))
+def path_second_difference_bound(left,middle,right):A,B=(list(map(dF_,map(add,l,r),map(add,m,m)))for l,m,r in AE(left,middle,right));return max(max(map(abs,A)),max(map(abs,B)),max(map(abs,map(add,A,B))))
+def path_verify(ad,*laws):
+ sQ_,crosses=auxiliary_path_tables(ad,laws);main=[(m+[0],p+[Q])for m,p in laws];moved=0;a2=[PATH_DEN*x for x in AA(3*Q+1)];M=ad.apply_main;W=AC(ad.main);_,Pd_,_=pkarith(ad.Nm+1)
+ for left,right,la,mid,ra in AE(main,main[1:],sQ_,crosses,sQ_[1:]):f=pdB_(left,right);g=pdB_(la,ra);h=path_second_difference_bound(la,mid,ra);t=g+2*h;need(2*ad.main_limb_bound*max(Q*(f+t)+f*t,f*h)<(1<<63)-1)
+ for row,(_,_,_,_,aZ,aY,_,_,cR_)in AB(ad.M[0]):
+  start=row*W;end=start+W;slices=[m[start:end]+[Q-x for x in p[start:end]]for m,p in laws];cache=({},{});last=None
+  for i,(a,b)in AB(AE(slices,slices[1:])):
+   if not any(x<y for x,y in AE(a,b)):last=None;continue
+   left,right=main[i:i+2];la,ra=sQ_[i:i+2];mid=crosses[i];A=M(*left,*la,only=row,raw=True,cache=cache)if last is None else last
+   if not(aZ or aY or cR_):
+    J=M(*right,*ra,only=row,raw=True,cache=cache);last=J
+    for x,y,aa,jj in AE(a,b,A,J):
+     if x<y:moved+=1;need(aa>a2[x]and jj>a2[y])
+    continue
+   J,jlo,jpo=M(*right,*ra,only=row,raw=True,cache=cache,packed=True);last=J;D,E=path_probes(ad,row,left,right,la,mid,ra,cache,Pd_,jlo,jpo)
+   for x,y,aa,jj,dd,ee in AE(a,b,A,J,D,E):
+    if x>=y:continue
+    moved+=1;z=(aa+5*jj-ee)//2;a0,b0,c0,d0=aa-a2[x],z+aa-jj+2*dd-a2[2*x+y],z+dd-a2[x+2*y],jj-a2[y]
+    if a0<=0 or b0<=0 or c0<=0 or d0<=0:need(positive(3*a0,b0,c0,3*d0,PATH_SPLITS))
+ return moved
+@lru_cache(None)
+def omod(name):
+ from pathlib import Path;from runpy import run_path;an=Path(__file__).resolve().parent
+ if(an/'files'/'moments.py').is_file():an=an/'files'
+ return run_path(str(an/name))
+def transfer():return Transfer(306,306,(159,367,5),(171,389,5),(196,484,5),789,966,-14650)
+def decode(ad,n):
+ energy=omod('energy.py');data=omod('moments.py')
+ if n==0:fixes=energy['FIRST_CORRECTIONS']+data['FIRST_CORRECTIONS_TAIL'];m,p=energy['decode_signed'](ad,Q,KNOTS[n],fixes)
+ else:m,p=energy['predict_endpoint'](ad,Q,KNOTS[n],data['LAST_CORRECTIONS'],8,8,0)
+ need(sha256(array('H',m+p).tobytes()).hexdigest()==DG_[n]);return m,p
+def exact_energy():
+ moments,gain,energy=(omod(name)for name in('moments.py','gain.py','energy.py'));need(energy['TH_']==gain['T']==F(-293,800));rows,initial_energy=moments['compute']();cost=energy['energy'](rows,initial_energy,moments,gain,sum(FLOORS));need(cost['energy_upper_1e20']==CAP_NUMERATOR);majority=energy['initial'](rows,moments,gain);return{'directed_energy':cost,'directed_initial_majority':majority}
+def entropy_part(part):e=omod('gain.py')['semantic'](part,CAP_NUMERATOR);need(e["checks"]==(41676,3790)[part]and e['coefficient']==SCORE);return e
+FLOORS=tuple(F(x,10**24)for x in(61853817605568692514,61298803245851142284,3183269429632684314,13790637552157246159))
+def adjacent_floors():
+ gain=omod('gain.py');early,late,ne,nl=gain['adjacent_floor'](o=omod('energy.py')['oO_'],part=1);need((ne,nl)==(3825,14900));need(late>=FLOORS[1]);return{'adjacent_floors_checked':1}
+def matching_floor():g=omod('gain.py')['adjacent_floor'];o=omod('energy.py')['oO_'];need(g(bridge=True,o=o)>=FLOORS[2]and g(bridge='matching',o=o)>=FLOORS[3]);return{'bridge_matching_floors_checked':2}
+def adj0():import gc;gc.collect();en=omod('energy.py');en['D7'][0]=F(1,10**6);e,_,*n=omod('gain.py')['adjacent_floor'](o=en['oO_'],part=0);en['D7'][0]=0;need(n==[3825,14900]and e>=FLOORS[0]);return{'part0_floor':1}
+def four_node():en,ga=omod('energy.py'),omod('gain.py');return{'four_node_charts':0,'eight_site_tail_floor_2e80':en['check_tail8'](ga)}
+def prefix_evidence():
+ ad=transfer();start=ad.advance(*collar_start(ad,CD_),PD_);count=path_verify(ad,start,decode(ad,0));del ad,start
+ return{'prefix_sha256':DG_[0],'prefix_depth':PD_,'collar_depth':CD_,'path_layers':PATH_LAYERS,'checked_moving_pairs':count,**adjacent_floors(),'required_followup':{'phase':'terminal'}}
+def graph_terminal():
+ ad=transfer();tables=[decode(ad,i)for i in AA(AC(DG_))];count=path_verify(ad,*tables);truth_controls();literal_minimum_controls();upper=root(ad,*tables[-1],GRID_STEP,GRID_STEP);need(upper==ROOT_UPPER and 2*upper<Q);depth=AC(DG_)*PATH_LAYERS+PD_*AC(ad.y_axis)+CD_
+ return{'terminal_upper_num':upper,'terminal_upper_den':Q,'prefix_sha256':DG_[0],'endpoint_sha256':list(DG_),'prefix_depth':PD_,'collar_depth':CD_,'depth':depth,'continuation_pairs':count,'root_truth_controls':72,'literal_root_minima':162,'literal_NAE_controls':9}
+def terminal_evidence():graph=graph_terminal();return dict(graph,threshold='-293/800',graph_cap=str(F(CAP_NUMERATOR,10**20)),coefficient=SCORE,semantic=[entropy_part(0),entropy_part(1)],**four_node(),**matching_floor(),**exact_energy(),**adj0())
+def run(request):
+ if request=={'phase':'prefix'}:return prefix_evidence()
+ if request=={'phase':'terminal'}:return terminal_evidence()
+ raise ValueError('expe')
+if __name__=='__main__':import json;print(json.dumps(run(json.loads(sys.stdin.read())),sort_keys=True))
