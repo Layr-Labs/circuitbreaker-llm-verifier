@@ -1,0 +1,586 @@
+"""Exact finite calculations for the split same-slot and overlap-corrected
+CAT(0) pole theorem (geometry.md section 7 and walks.md sections 6-7)."""
+import json
+from array import array
+import sys
+from fractions import Fraction as Q
+from itertools import product
+
+if __name__ == "__main__":
+  request = json.load(sys.stdin)
+  if request != {}:
+    raise ValueError("expected empty input object")
+if not __debug__:
+  raise RuntimeError("Run without -O")
+assert __debug__
+K=15                    # orientation and matched-pair cutoff
+NMAX=19                 # total of segment lengths after pair reductions
+CUT=38                  # pruning only
+BITS=58
+U=1<<BITS
+r=Q(".3519664")
+lam=3*r/((1-r)*(2-r))
+assert 0<r<1 and lam>0 and lam*(1+2*(r/2)**2)==3*(1+lam)*r/2
+hold=(1+r/2)/(3*(1+lam)-3*lam*r/2)
+assert hold==(1-r)/3
+g=9*lam/((1+2*lam)*(1-hold))
+assert g==81*r/((r+1)*(r+2)**2)
+S=range(3)
+V=(0,50,79)
+# 3*(sentinel-prefixed binary turn string) + starting color
+CODES=(
+57,90,180,196,262,268,344,360,363,384,387,450,453,456,480,495,535,574,
+717,726,762,765,768,776,780,783,815,858,900,946,960,963,990,993,1118,1134,
+1146,1159,1198,1304,1332,1464,1524,1566,1685,1710,1713,1722,1731,1797,1926,1962,1965,2022,
+2164,2268,2352,2367,2449,2452,2661,2664,2679,2680,2928,2931,2962,2976,2979,3004,3045,3081,
+3114,3125,3174,3177,3269,3274,3335,3420,3462,3465,3472,3506,3594,3597,3648,3681,3736,3796,
+3854,3859,3868,3924,3927,3936,3969,4024,4123,4394,4454,4472,4500,4517,4520,4536,4539,4560,
+4563,4593,4626,4632,4635,4660,4704,4707,4734,4801,4804,4867,4870,5041,5328,5331,5358,5382,
+5389,5646,5682,5691,5760,5780,5826,5832,5835,5856,5868,5871,5949,5961,5964,5989,6007,6046,
+6049,6052,6093,6118,6138,6228,6244,6288,6291,6310,6316,6342,6343,6345,6354,6360,6363,6382,
+6519,6530,6537,6540,6543,6662,6801,6804,6807,6837,6864,6930,6936,6939,7089,7092,7095,7194,
+7284,7302,7341,7494,7591,7630,7728,7731,7779,7845,7878,7917,8076,8221,8293,8311,8356,8422,
+8464,8472,8581,8599,8671,8818,8851,8860,8997,9000,9016,9026,9069,9078,9081,9114,9115,9117,
+9126,9158,9165,9252,9270,9309,9312,9315,9378,9381,9384,9414,9450,9453,9601,9624,9639,9751,
+9823,9970,10111,10545,10662,10698,10701,10764,11042,11121,11292,11319,11364,11382,11418,11421,11424,11427,
+11458,11490,11493,11520,11532,11535,11536,11613,11652,11670,11706,11709,11715,11742,11800,11860,11886,11889,
+11898,11922,11928,11931,12081,12084,12087,12097,12112,12152,12186,12229,12276,)
+DEN=10**9
+B,xx,C,D,z=[Q(i,DEN) for i in (28764337, 71306504, 84971104, 586559827, 28039516)]
+rho,g2=1-B,Q(2,3)
+a0_p=rho-g2
+ts=[Q(i,DEN) for i in (998684408, 984055990, 1007136644, 963807198)]
+F0={(1,1):[-16475239,-9976861],
+    (1,2):[-5346555,-5877111],
+    (2,2):[217786,-2501027,-3169762],
+    (1,3):[5782128,1722206],
+    (2,3):[11346470,14044414,3371345],
+    (3,3):[9774797,15556926,8896203,1007126],
+    (1,4):[11346470,8008903],
+    (2,4):[12475000,17765544,6276893],
+    (3,4):[8145179,18574938,11979718,635853],
+    (4,4):[6467457,15204981,14078398,5165328,16049],
+    (1,5):[14128641,10786595],
+    (2,5):[11723528,15565698,5009560],
+    (3,5):[7006262,16274683,9785379,452897],
+    (4,5):[4699497,12831931,11189298,5751327,689301],
+    (5,5):[1868716,4888188,4195589,3108026,391755,-277583],
+    (1,6):[12635030,9544326],
+    (2,6):[10083987,12934890,4677529],
+    (3,6):[5946602,13221492,8774504,858654],
+    (4,6):[3199865,10400086,13758995,6140965,669009],
+    (5,6):[1057027,4098808,4497503,3255724,377826,-364552],
+    (6,6):[-286188,-213952,-273561,-212444,143501,107462,166589]}
+u=[rho*C+xx*(1-C)/2,0,rho*D-xx*D/2,0]
+u[1]=a0_p+g2*C-g2*D/2-u[0]
+u[3]=g2-g2*C+g2*D/2-u[2]
+eps4=[Q(j,10**12) for j in (742297, 718892, 304197, 727219)]
+def lift(k):
+  i,j,l,m=[tv**k*v+(k==2)*r for tv,v,r in zip(ts,u,eps4)]
+  return [i+j,l+m,i-j,l-m]
+X,W=lift(2),lift(1)
+s0=2*(W[0]+W[1])/rho-1
+e=(X[0]+X[1])/s0-rho
+h=X[2]/s0
+c=h/rho**2
+A=(X[0]-s0*z)/(rho+e-z)
+H_c=X[1]/(rho+e-z)
+q0,q1,q2,q3=[2*v-rho*w for v,w in zip(W,(A+C,H_c+D,C,D))]
+
+sk=iter((2292590,260829,5653694,-126356,3176358,-763335,-126277,6563685,933877,4406288,463521,-488089,980101,1104390,-833484,-105980,6784700,1031177,4365446,419760,-249430,1221178,1112752,-759644,-181911,290784,-37228,220489,20966,-28098,6963073,1440475,4806985,1232735,309348,1538677,2003707,735513,-175396,238152,1023643,946142,170966,-1669,104499,501804,371382,112938,28024,-903));skew={}
+for i in range(2,7):
+ for j in range(1,i):
+  v=[next(sk) for k in range(j+1)];skew[i,j]=v;skew[j,i]=[-x for x in v]
+def coef(n,m,k,r=0):
+  v=F0.get((min(n,m),max(n,m)),())
+  return Q(v[k]+(skew[n,m][k] if r and n!=m else 0),DEN) if k<len(v) else Q(0)
+def extra(n,m,j,r=0):
+  if n>6 or m>6:return 0
+  if j==0:return -coef(n,m,0,r)
+  if j==1:return sum(coef(n,m,k,r) for k in range(min(n,m)+1))
+  return sum(coef(n,m,k,r) for k in range(j-1))-coef(n,m,j-1,r)
+R2=rho**2
+def factor(n,m,j,corr):
+  if m>K:return z/R2
+  return (z+h*corr[n,m,j]+extra(n,m,j))/R2
+
+scales=list(map(Q,".9928863 .9857519 .9822145 .9794707 .9775996 .9760091 .9741246 .9737589 .9735286 .9734362".split()))
+def scale(n):
+  return scales[min(n,len(scales))-1]
+def base(n):
+  return (1-r)*r**(n-1)
+L=len(scales)
+def law(nu):
+  return [1/(2*a-a*a*(rho+e)/rho**2+z*a*nu/rho**2) for a in scales]
+def norm(w,p,tail):
+  return sum(w[i-1]*p(i) for i in range(1,L))+w[-1]*tail**(L-1)
+nu=Q("0.9897762819436")
+w=law(nu)
+kappa=1/norm(w,base,r)
+assert min(w)>0 and min(scales)>0 and max(scales)<1 and 0<nu<kappa*norm([x*y for x,y in zip(scales,w)],base,r)
+I=range(1,8); IJ=list(product(I,repeat=2))
+p0={i:kappa*w[i-1]*base(i) for i in range(1,7)};p0[7]=1-sum(p0.values())
+D0=iter([-5193926, 6634798, 18049273, 46646532, 55132141, 42553319, 66258839, 67669917, 71278295, 61187290, 66725937, 69507785, 71296504, 50094533, 64357823, 68039668, 71296504, 71296504, 44248582, 3909889]);dl={}
+for i in range(2,7):
+ for j in range(1,i+1):dl[i,j]=dl[j,i]=Q(next(D0),DEN)
+dl[1,1]=-sum(dl[i,j]*p0[i]*p0[j] for i,j in dl)/p0[1]**2
+def delta(i,j):return dl.get((i,j),0)
+md=max(map(abs,dl.values()));assert md<min(xx,a0_p-xx,rho)
+rw={i:sum(p0[j]*delta(i,j) for j in I) for i in I}
+muD=2*sum(i*p0[i]*rw[i] for i in I)
+vb={};zb={};kt={};kr={};base_cost={i:0 for i in I}
+for i,j in IJ:
+ r0=(rw[i]+rw[j])/2;rt=C*r0-delta(i,j);rr0=D*r0
+ for a,bq in enumerate((rt,-rt,rr0,-rr0)):
+  h0=bq/2; tv=ts[a];tw=ts[a^1]
+  assert u[a]+h0>0 and eps4[a]*(u[a]+h0)>=(h0*(tv-tw)/2)**2
+ kt[i,j]=q2+(ts[0]+ts[1])*rt;kr[i,j]=q3+(ts[2]+ts[3])*rr0
+ vb[i,j]=-h;zb[i,j]=-ts[0]*ts[1]*rt
+for lam0,pr in ((1,Q(1,3)),(-Q(1,2),Q(2,3))):
+ l={(i,j):a0_p-xx+lam0*g2+delta(i,j) for i,j in IJ}
+ q={(i,j):kt[i,j]+lam0*kr[i,j] for i,j in IJ}
+ A0={(i,j):l[i,j]*p0[j]+rho*(i==j) for i,j in IJ};Z0=q.copy()
+ for i in I:
+  pivot=A0[i,i]; assert pivot>0
+  for M in l,Z0,A0:
+   for j in I:M[i,j]/=pivot
+  for n in I:
+   if n!=i:
+    b=A0[n,i]
+    for M in l,Z0,A0:
+     for j in I:M[n,j]-=b*M[i,j]
+ for i,j in IJ:
+  vb[i,j]+=pr*rho*l[i,j];zb[i,j]+=pr*rho*Z0[j,i];base_cost[i]+=pr*p0[j]*q[i,j]*Z0[j,i]
+upper=3*c+xx+md
+def lower(n):
+  return Q(int(U*kappa*w[min(n,L)-1]*base(n)),U)
+def upper_p(n):
+  return Q(int(U*kappa*w[min(n,L)-1]*base(n))+1,U)
+mu=sum(i*upper_p(i) for i in range(1,L))+kappa*w[-1]*r**(L-1)*(L-1+1/(1-r))
+mu=Q(int(U*mu)+1,U)
+
+def check_pole(cor):
+  cost=base_cost.copy()
+  L_op=[a0_p+g2*C-g2*D/2,g2-g2*C+g2*D/2,-a0_p+xx+(rho+a0_p-xx)*C+g2*D/2,-g2+g2*C+(rho+a0_p-xx+g2/2)*D]
+  assert lift(0)==L_op
+  assert 0<xx<a0_p and C+D<1
+  assert min(u+ts+[A,H_c,C,D,s0,e,h,z,rho*B+e-z])>0
+  f_star=max(sum(abs(Q(x,DEN)) for x in v) for v in F0.values())
+  f=f_star;u0=rho+e
+  sf=max(sum(p0[m]*abs(coef(n,m,k))/2**k for m in range(max(k,1),7)) for n in range(1,7) for k in range(n+1))
+  J={};pmax=0
+  for i,j in IJ:
+    rt=ts[0]*ts[1]*(C*(rw[i]+rw[j])/2-delta(i,j))
+    for k in range(min(i,j)+2):
+      v=cor[i,j,k] if max(i,j)<7 else 0
+      l0=s0*extra(i,j,k,1)-rt*v if max(i,j)<7 else -abs(rt)
+      J[i,j,k]=l0; pmax=max(pmax,abs(l0))
+  bnd=pmax/(u0-z)
+  pos={i:max(-v for (n,m,k),v in J.items() if n==i)/(u0-z) for i in I}
+  assert u0>h+f and A>bnd and abs(A-H_c/2)+bnd<s0 and q1>max(map(abs,kr.values()))
+  for (i,j,k),l0 in J.items():
+    v=cor[i,j,k] if max(i,j)<7 else 0
+    assert u0*(q0+(kt[i,j] if v==1 else -abs(kt[i,j])))+rho*l0>rho*pos[i]*z
+    if max(i,j)<7:
+      w0=2 if k==0 else (2<<min(i,j)) if k==1 else 1<<k
+      cost[i]-=p0[j]*l0**2/(w0*(u0+sf))
+  assert min(z+h*v+extra(n,m,j) for (n,m,j),v in cor.items())>0
+  assert z>h/3 and z+h+f_star<rho+e and z+h+f_star<3*h
+  cap=(q0+q1)**2*(rho+e-z)/(3*rho*rho)-g2*(q0-q1/2)**2*(rho+e-z)/(rho*B+e-z)
+  pi={n:kappa*w[min(n,L)-1]*base(n) for n in range(1,K+1)}
+  tail_pi=1-sum(pi.values())
+  assert e+vb[7,7]*tail_pi/3>0
+  assert cap-cost[7]-zb[7,7]**2*(tail_pi/3)/(e+vb[7,7]*tail_pi/3)>Q(1,10**6)
+  pad=Q(1,10**15)
+  loss={n:cost[min(n,7)] for n in pi}
+  for k in range(K+1):
+    Idx=range(K,max(k,1)-1,-1)
+    def Rfn(n,m):
+      lv=min(n,m)
+      return cor[n,m,1]/2**(lv+1)+sum(cor[n,m,tv+2]/2**(tv+2) for tv in range(k,lv))-cor[n,m,k+1 if k else 0]/2**(k+1)
+    M={(n,m):(e/pi[n] if n==m else 0)+vb[min(n,7),min(m,7)]*Rfn(n,m)-coef(n,m,k)/2**k for n in Idx for m in Idx}
+    Z={(n,m):zb[min(n,7),min(m,7)]*Rfn(n,m)+s0*coef(n,m,k,1)/2**k for n in Idx for m in Idx}
+    for nm in M:
+      M[nm]=Q(M[nm]*10**17//1,10**17)-pad*(nm[0]==nm[1])
+      Z[nm]=Q(Z[nm]*10**17//1,10**17)
+    for tv in Idx:
+      pivot=M[tv,tv]
+      assert pivot>0
+      for n in Idx:
+        loss[n]+=2**k*(Z[n,tv]**2/pivot+pad*(tv==K))
+      for m in Idx:
+        if m>=tv:continue
+        u0=M[tv,m]/pivot
+        for n in Idx:
+          if n<tv:M[n,m]-=M[n,tv]*u0
+          Z[n,m]-=Z[n,tv]*u0
+  margin=min(cap-lv for lv in loss.values())
+  assert margin>Q(1,10**6)
+  return margin
+
+def mantissa(i):
+  if i==2048:return 1<<28
+  a=(2048+i)<<43
+  k=0
+  for _ in range(28):
+    a=a*a>>54
+    d=a>>55
+    a>>=d
+    k=k*2+d
+  return k
+logs=[mantissa(i) for i in range(2049)]
+dlogs=[logs[i+1]-logs[i] for i in range(2048)]
+base_k=[(BITS-k)<<28 for k in range(64)]
+def std(path):
+  a=[(-1)**i*(V[int(j)]-V[int(k)]) for i,(k,j) in enumerate(zip(path,path[1:]))]
+  t=(len(a)-1)//2
+  x=sum(a) or a[t]+a[-1-t]
+  assert x
+  return int(x<0)^int(min(path,path[::-1]) in FLIP)
+
+def path_of(i,p,n):
+  w0=[i]
+  for j in reversed(range(n)):
+    w0.append((w0[-1]+1+(p>>j&1))%3)
+  return ''.join(map(str,w0))
+
+FLIP={path_of(v%3,v//3,(v//3).bit_length()-1) for v in CODES}
+assert len(FLIP)==283 and max(map(len,FLIP))==12
+
+def tables():
+  T=[None]+[[bytearray(1<<n) for i in S] for n in range(1,K+1)]
+  rev=[[0]]
+  for n in range(1,K+1):
+    rev.append(array("I",[v for x in rev[-1] for v in (x,x+(1<<(n-1)))]))
+  def fill(i,j,q,n,d):
+    if n:
+      T[n][i][q]=int(d<0) if n>11 and d else std(path_of(i,q,n))
+    if n<K:
+      for x in range(2):
+        u0=(j+1+x)%3
+        fill(i,u0,q*2+x,n+1,d+(1-2*(n&1))*(V[u0]-V[j]))
+  for i in S:
+    fill(i,i,0,0,0)
+  for n in range(1,K+1):
+    for i in S:
+      for q,s in enumerate(T[n][i]):
+        assert s==(n&1)^T[n][(i+n+q.bit_count())%3][((1<<n)-1)^rev[n][q]]
+  return T,rev
+
+def single_weights(T):
+  corr={}
+  for i in S:
+    tally=[None]
+    for n in range(1,K+1):
+      t=[None]*(n+1)
+      t[n]=[1-2*x for x in T[n][i]]
+      for k in range(n-1,-1,-1):
+        v=t[k+1]
+        t[k]=[v[j]+v[j+1] for j in range(0,len(v),2)]
+      tally.append(t)
+    for n,m in product(range(1,K+1),repeat=2):
+      hh=min(n,m)
+      p=[2*sum(a*b for a,b in zip(tally[n][j],tally[m][j])) for j in range(hh+1)]
+      l=[Q(-p[0],2<<n+m),Q(p[hh],2<<n+m-hh)]
+      l.extend(Q(p[j]-p[j+1],1<<n+m-j) for j in range(hh))
+      for j,q in enumerate(l):
+        corr[n,m,j]=corr.get((n,m,j),Q(0))+q/3
+  lo,hi=min(corr.values()),max(corr.values())
+  assert lo==-Q(2,3) and hi==1
+  n0=35
+  p=[Q(0)]+[lower(i) for i in range(1,n0+1)]
+  a=[Q(0)]*(2*n0+1)
+  for n,m in product(range(1,n0+1),repeat=2):
+    if m<n:continue
+    hh=n
+    vals=[(n+m,Q(1,2)),(abs(n-m),Q(1,2<<hh))]
+    vals.extend((n+m-2*j-1,Q(1,4<<j)) for j in range(hh))
+    assert sum(u0 for k,u0 in vals)==1
+    assert sum(u0*corr.get((n,m,j),0) for j,(k,u0) in enumerate(vals))==0
+    sm=scale(n)*scale(m); wt=p[n]*p[m]*(1+(n!=m))
+    for j,(k,u0) in enumerate(vals):
+      if k:
+        a[k]+=wt*u0*(xx-delta(n,m)+sm*factor(n,m,j,corr))
+  assert all(x>=0 for x in a)
+  low=1-B-xx+sum(a)
+  high=low+upper*(1-sum(p)**2)
+  mean=sum(i*x for i,x in enumerate(a))
+  mean+=upper*(2*mu-2*sum(p)*sum(i*x for i,x in enumerate(p)))
+  assert 0<low<high and high-low<Q(1,10**13)
+  return a,1/high,1/low,mean,lo,hi,corr
+
+def excess(N,a,t,Tm,mean,T,ec,bk,P,rr):
+ # Y,M conditioned on color (triple row weights); original lengths.
+ def up(x):return -(-x//1)
+ muM=Tm*((Q(1,3)-B-xx)*2*mu+muD+mean)
+ assert (2*Tm*mu/3+muM)/(1-(1-2*t/3)/3)<4
+ def rem(y):
+  mom=mu if y else muM
+  prob=1 if y else 1-2*t/3
+  r=[]
+  for n in range(1,36):
+   J=range(1,n)
+   def a0(j):return Q(1,3)-B-xx+delta(j,n-j)
+   z=upper_p(n) if y else Tm*(a[n]+1/t-1/Tm+Q(1,U)+sum(a0(j)*upper_p(j)*upper_p(n-j) for j in range(1,n)))
+   v=lower(n) if y else t*(a[n]+sum(a0(j)*lower(j)*lower(n-j) for j in range(1,n)))
+   w=(3<<n)*(P[n] if y else rr[n]+sum(int(t*3*a0(j)*P[j]*P[n-j]/U) for j in J)) if n<=K else 0
+   r.append((n,up(U*z)-w)); mom-=n*v; prob-=v
+  assert min(w for n,w in r)>=0
+  return up(U*(3*mom+7*prob)),r
+ ry,rm=rem(True),rem(False)
+ J=range(N+1); E=4
+ bins=[{} for i in S]
+ for n in range(1,K+1):
+  for i in S:
+   D=bins[i]
+   for p,b in enumerate(T[n][i]):
+    k=n,2*b+(p>>(n-1)),ec[n][i][p],2*(b^((n-1)&1))+(p&1)
+    v,w=D.get(k,(0,0)); D[k]=v+3*P[n],w+3*(rr[n]+bk[i][(1<<n)|p])
+ def step(i,u,y):
+  def remcost(B,stop):
+   h,R=B
+   return [h*U+sum(w*(3*U*max(0,n+(u!=E)-q)+(0 if stop else C[max(0,q-n-(u!=E))])) for n,w in R) for q in J]
+  r=remcost(ry,False) if y else [x+up(2*Tm*z/3) for x,z in zip(remcost(rm,False),remcost(ry,True))]
+  for (n,b,j,l),(v,w) in bins[i].items():
+   d=n-1+(u!=E); a0=l
+   if (u^b)<2:
+    d-=1+(u!=b)
+    if n==1:
+     d=0; a0=E if u!=b else b^1
+   L=F[j,a0]; h=a0!=E; m=-((-Tm.numerator*v*2)//Tm.denominator)
+   for q in J:
+    p=q-d if q>d else 0; base=3*U*(d-q) if q<d else 0
+    r[q]+=(v if y else w)*(base+2*U*(h and p==0)+L[p])
+    if not y and d+h>q:r[q]+=m*((d+h-q)*U)
+  return [-(-x//(3*U)) for x in r]
+ F={(i,u):[5*U]*(N+1) for i in S for u in range(5)}
+ for _ in range(10):
+  C=[max(F[i,E][q] for i in S) for q in J]
+  F={k:step(*k,False) for k in F}
+ return sum(F[i,E][N]+Tm*step(i,E,True)[N] for i in S)/(3*U*(1+t))
+
+def build_blocks(T,rev,ec,P,t,masks):
+ bk=[array('Q',[0])*(2<<K) for _ in S]
+ qs_l=[None]
+ for l in range(1,K):
+  rvl,m1=rev[l],masks[l-1]; pj=[]
+  for j in S:
+   qs=[[[],[]],[[],[]]]; rv=[[[],[]],[[],[]]]; qm=[[[],[]],[[],[]]]
+   for q,b in enumerate(T[l][j]):
+    r0=rvl[q]; pa=r0&1; qs[b][pa].append(q); rv[b][pa].append(r0); qm[b][pa].append(q&m1)
+   pj.append(([qs[0][0]+qs[0][1],qs[1][0]+qs[1][1]],qm,[[list(zip(qs[b][p],rv[b][p])) for p in (0,1)] for b in (0,1)]))
+  qs_l.append(pj)
+ for n in range(2,K+1):
+  for k in range(1,n):
+   l=n-k; ms=int(t*(1-3*(B+xx-delta(k,l)))*P[k]*P[l]/U)
+   if not ms:continue
+   mk=masks[k if k<l else l]; tg,pb,lm1=1-(k&1),1<<k,l-1; qp=qs_l[l]
+   slk,mlk=(1<<(l-k),masks[l-k]) if l>k else (0,0)
+   for i in S:
+    bi,tki,eci=bk[i],T[k][i],ec[k][i]
+    for pi,s in enumerate(tki):
+     p,j,a0=pb|pi,eci[pi],s^tg; ps=p<<l; qa,qm,qd=qp[j]
+     for q in qa[1-a0]:bi[ps|q]+=ms
+     p0=p&1; p1s=(p^1)<<lm1
+     for q in qm[a0][p0]:bi[p1s|q]+=ms
+     qdf=qd[a0][1-p0]
+     fb=p>>l if k>=l else 0
+     for q,rv in qdf:
+      sm=~(p^rv)&mk
+      if sm:d=(sm&-sm).bit_length()-1; e0=lm1-d; bi[(((p>>d)^1)<<e0)|(q&masks[e0])]+=ms
+      else:bi[fb or (slk|(q&mlk))]+=ms
+ return bk
+
+def price(x):
+ k=x.bit_length()-1; a=(x<<35)>>k; u0=(a>>24)-2048
+ return base_k[k]-logs[u0]-((dlogs[u0]*(a&16777215))>>24)
+pay=price(3293184)
+def verify(N,logs=logs,base_k=base_k,dlogs=dlogs):
+ T,rev=tables()
+ a,t,tmax,mean,lo,hi,corr=single_weights(T)
+ pole_margin=check_pole(corr)
+ t=Q((t*U)//1,U); tmax=Q(-((-tmax*U)//1),U); a=[Q((x*U)//1,U) for x in a]; mean=Q(-((-mean*U)//1),U)
+ gain=g*kappa*t; charge=18
+ assert N==19 and 1443*2*(Q(1,3)+Q(1,81)+Q(1,1215))>1000
+ sc=((3*tmax.denominator)<<60)//(tmax.numerator+tmax.denominator)
+ assert Q(sc,1<<60)<=Q(3,1+tmax)
+ sh=BITS
+ P=[0]+[int(U*lower(n)/(3<<n)) for n in range(1,N+1)]
+ rr=[0]+[int(U*t*a[n]/(3<<n)) for n in range(1,N+1)]
+ ty=[int(x*t) for x in P]
+ masks=[(1<<n)-1 for n in range(N+2)]
+ for n in range(K+1,N):rev.append(array("I",[v for x in rev[-1] for v in (x,x+(1<<(n-1)))]))
+ ec=[None]+[[bytearray((i+k+q.bit_count())%3 for q in range(1<<k)) for i in S] for k in range(1,K+1)]
+ blocks=build_blocks(T,rev,ec,P,t,masks)
+ tail=excess(charge,a,t,tmax,mean,T,ec,blocks,P,rr)
+ def ma(m):return [0]*(1<<m) if m<16 else (array('Q',[0])*(1<<m) if m==16 else array('I',[0])*(1<<m))
+ total=[[[ma(m) for m in range(N)] for _ in (0,1)] for _ in S]
+ svs=[0]*3; shs=[0]*3; cover=[0]*3; F=[None]; thr=1<<(sh+2-CUT)
+ for n in range(1,N+1):
+  mid=n<N; fm=9 if n<16 else 5 if n==16 else 3 if n==17 else 2; kb=[]
+  for k in range(1,min(n,K+1)):
+   fl=fm<<(sh-CUT+2*k+(k-4)//3-2) if n>12 else 0
+   sr=F[n-k]; bl=[([],[]) for _ in S]; ab=False
+   for j in S:
+    for sg in (0,1):
+     bj=bl[j][sg]
+     for en in sr[j][sg]:
+      m=en[0]
+      if m==0:
+       if en[1]>=fl:bj.append((0,0,0,0,en[1],None,None)); ab=True
+       continue
+      q0,y0,r0,q1,y1,r1=en[1:]
+      if fl>thr:
+       b0=[(q,y,r) for q,y,r in zip(q0,y0,r0) if y>=fl]
+       b1=[(q,y,r) for q,y,r in zip(q1,y1,r1) if y>=fl]
+       if not b0 and not b1:continue
+      else:b0,b1=list(zip(q0,y0,r0)),list(zip(q1,y1,r1))
+      ab=True; bj.append((m,masks[min(k,m)],masks[m-1],m-1,None,b0,b1))
+   if ab:kb.append((k,bl))
+  rows=[]
+  for i in S:
+   t0,t1,bk=total[i][0],total[i][1],blocks[i]
+   if not mid:tn0,tn1=array('I',[0])*(1<<N),array('I',[0])*(1<<N); t0x,t1x=t0+[tn0],t1+[tn1]
+   else:t0x,t1x=t0,t1
+   f0=[ma(m) for m in range(n+1)] if mid else None
+   f1=[ma(m) for m in range(n+1)] if mid else None
+   if n<=K:
+    v,rn=ty[n],rr[n]; t0n,t1n=t0x[n],t1x[n]
+    assert mid
+    f0n,f1n=f0[n],f1[n]
+    for pi,sg in enumerate(T[n][i]):
+     b=bk[(1<<n)|pi]+rn
+     if sg==0:t0n[pi]+=2*(b+2*v)//3; f0n[pi]=2*(b+v)//3
+     else:t1n[pi]+=2*(b+2*v)//3; f1n[pi]=2*(b+v)//3
+   if mid:
+    for k,bl in kb:
+     bn,co,tg,ko,pb=rr[k],ty[k],1-(k&1),k&1,1<<k; tki,eci=T[k][i],ec[k][i]
+     for pi,s in enumerate(tki):
+      p,j=pb|pi,eci[pi]; b=bk[p]+bn; c0=b+co; a0=s^tg; p0=p&1
+      ts_a=t0x if s==0 else t1x; fs=f0 if s==0 else f1
+      for m,mk,m1,mm1,yv,b0,b1 in bl[j][1-a0]:
+       if m==0:ts_a[k][pi]+=c0*yv>>sh; fs[k][pi]+=b*yv>>sh; continue
+       mo=k+m
+       if mo<=N:
+        bs=pi<<m; dt=ts_a[mo]; df=fs[mo]
+        for q,y,_ in b0:idx=bs|q; dt[idx]+=c0*y>>sh; df[idx]+=b*y>>sh
+        for q,y,_ in b1:idx=bs|q; dt[idx]+=c0*y>>sh; df[idx]+=b*y>>sh
+      for m,mk,m1,mm1,yv,b0,b1 in bl[j][a0]:
+       if m==0:ts_a[k][pi]+=c0*yv>>sh; fs[k][pi]+=b*yv>>sh; continue
+       bs,bd=(b0,b1) if p0==0 else (b1,b0); mo0=k+m-1
+       if mo0<=N and bs:
+        bs0=(pi^1)<<mm1; dt=ts_a[mo0]; df=fs[mo0]
+        for q,y,_ in bs:idx=bs0|(q&m1); dt[idx]+=c0*y>>sh; df[idx]+=b*y>>sh
+       if bd:
+        if k==m:dtf,fi,dff=t0x[0],0,f0[0]
+        elif k>m:dtf,fi=ts_a[k-m],pi>>m; dff=fs[k-m]
+        else:
+         fmk,sfb=masks[m-k],a0^ko; dtf=(t0x if not sfb else t1x)[m-k]; dff=(f0 if not sfb else f1)[m-k]
+        for q,y,rv in bd:
+         sm=~(p^rv)&mk
+         if sm:
+          d=(sm&-sm).bit_length()-1; e0=mm1-d; mo=k+m-2*d-1
+          idx=(((pi>>d)^1)<<e0)|(q&masks[e0]); ts_a[mo][idx]+=c0*y>>sh; fs[mo][idx]+=b*y>>sh
+         else:
+          idx=fi if k>=m else q&fmk; dtf[idx]+=c0*y>>sh; dff[idx]+=b*y>>sh
+   else:
+    for k,bl in kb:
+     bn,co,tg,ko,pb=rr[k],ty[k],1-(k&1),k&1,1<<k; tki,eci=T[k][i],ec[k][i]
+     for pi,s in enumerate(tki):
+      p,j=pb|pi,eci[pi]; c0=bk[p]+bn+co; a0=s^tg; p0=p&1; ts_a=t0x if s==0 else t1x
+      for m,mk,m1,mm1,yv,b0,b1 in bl[j][1-a0]:
+       if m==0:ts_a[k][pi]+=c0*yv>>sh; continue
+       mo=k+m
+       if mo<=N:
+        bs=pi<<m; dt=ts_a[mo]
+        for q,y,_ in b0:dt[bs|q]+=c0*y>>sh
+        for q,y,_ in b1:dt[bs|q]+=c0*y>>sh
+      for m,mk,m1,mm1,yv,b0,b1 in bl[j][a0]:
+       if m==0:ts_a[k][pi]+=c0*yv>>sh; continue
+       bs,bd=(b0,b1) if p0==0 else (b1,b0); mo0=k+m-1
+       if mo0<=N and bs:
+        bs0=(pi^1)<<mm1; dt=ts_a[mo0]
+        for q,y,_ in bs:dt[bs0|(q&m1)]+=c0*y>>sh
+       if bd:
+        if k==m:dtf,fi=t0x[0],0
+        elif k>m:dtf,fi=ts_a[k-m],pi>>m
+        else:fmk,dtf=masks[m-k],(t0x if a0^ko==0 else t1x)[m-k]
+        for q,y,rv in bd:
+         sm=~(p^rv)&mk
+         if sm:d=(sm&-sm).bit_length()-1; e0=mm1-d; ts_a[k+m-2*d-1][(((pi>>d)^1)<<e0)|(q&masks[e0])]+=c0*y>>sh
+         else:dtf[fi if k>=m else q&fmk]+=c0*y>>sh
+   if mid:
+    ri=([],[])
+    for sg,fa in ((0,f0),(1,f1)):
+     for m in range(n+1):
+      am=fa[m]
+      if m==0:
+       if am[0]>=thr:ri[sg].append((0,am[0]))
+       continue
+      rvm=rev[m]
+      q0,y0,r0=array('I'),array('Q'),array('I'); q1,y1,r1=array('I'),array('Q'),array('I')
+      q0a,y0a,r0a=q0.append,y0.append,r0.append; q1a,y1a,r1a=q1.append,y1.append,r1.append
+      for q,y in enumerate(am):
+       if y>=thr:
+        rv=rvm[q]
+        if rv&1:q1a(q); y1a(y); r1a(rv)
+        else:q0a(q); y0a(y); r0a(rv)
+      if y0 or y1:ri[sg].append((m,q0,y0,r0,q1,y1,r1))
+    rows.append(ri); del f0,f1
+   else:
+    sv,sh0=svs[i],shs[i]
+    for za in (tn0,tn1):
+     for b in za:
+      if b:
+       x=(sc*b)>>60
+       if x:
+        sv+=x; tc=823296
+        if x<=tc:cover[i]+=x; sh0+=x*pay; continue
+        cover[i]+=tc; sh0-=x<<29; kb0=x.bit_length()-1; am0=(x<<35)>>kb0; u0=(am0>>24)-2048
+        sh0+=x*(base_k[kb0]-logs[u0]-((dlogs[u0]*(am0&16777215))>>24))
+    svs[i],shs[i]=sv,sh0; del tn0,tn1,t0x,t1x
+  del kb
+  if mid:
+   F.append(rows)
+   if n>K:F[n-K]=None
+ del F,blocks,T,rev
+ H=Q(0); missing=[]
+ for i in S:
+  sv,sh0=svs[i],shs[i]
+  for sg in (0,1):
+   for m in range(N):
+    za=total[i][sg][m]; total[i][sg][m]=None
+    for b in za:
+     if b:
+      x=(sc*b)>>60
+      if x:
+       sv+=x; tc=3293184
+       if x<=tc:cover[i]+=x; sh0+=x*pay; continue
+       cover[i]+=tc; kb0=x.bit_length()-1; am0=(x<<35)>>kb0; u0=(am0>>24)-2048
+       sh0+=x*(base_k[kb0]-logs[u0]-((dlogs[u0]*(am0&16777215))>>24))
+    del za
+  d=U-sv; assert 0<d<U
+  missing.append(-(-d*10**12//U))
+  H+=Q(sh0,U<<28)+Q(d*pay,U<<28)+2*tail+Q(1443,1000*U)*max(0,(3*(1<<19)-3)*3293184-cover[i]-d)
+ rate=(1+tmax)/3*(1+H/3)
+ return gain,rate,pole_margin,dict(
+   min_signed_corr=str(lo), max_signed_corr=str(hi),
+   gain_floor_trillionths=gain*10**12//1, t_floor_trillionths=t*10**12//1,
+   tail_ceiling_trillionths=-(-tail*10**12//1), missing_mass_ceilings_trillionths=missing,
+   rate_ceiling_trillionths=-(-rate*10**12//1))
+
+if __name__=="__main__":
+  assert B==Q(".028764337") and xx==Q(".071306504")
+  gain,rate,pole_margin,result=verify(NMAX)
+  energy=Q("3.87840893867")
+  entropy=Q("3.48360698723")
+  circuit=Q(".351715047")
+  gamma=Q(".898205176999")
+  eps=Q(1,10**8)
+  assert gain>energy and rate<entropy<gamma*energy
+  assert gamma*(3*circuit*((1+eps)/(1-eps))**2)**2<1
+  result.update(
+    all_passed=True, certified_c=str(circuit), certified_gamma=str(gamma),
+    pole_margin_floor_trillionths=pole_margin*10**12//1, flip_count=len(FLIP),
+    scope="Finite rational inequalities only.")
+  print(json.dumps(result, sort_keys=True))
