@@ -19,6 +19,52 @@
           "direction": "+"
         }
       ],
+      "measure": {
+        "name": "Circuit size lower bound",
+        "axes": [
+          {
+            "objective": "gate_coefficient",
+            "label": "Coefficient",
+            "unit": ""
+          },
+          {
+            "objective": "gate_exponent",
+            "label": "Power of n",
+            "unit": ""
+          }
+        ],
+        "complexityTabs": [
+          {
+            "kind": "metrics-frontier",
+            "id": "complexity",
+            "label": "Complexity",
+            "description": "Full circuit-size lower-bound guarantees for fixed eligible uniform NP families in the full B₂ model, at actual input length n and all sufficiently large integer lengths. Numeric coefficient/exponent projections remain separate.",
+            "comparator": {
+              "comparatorId": "circuitbreaker-v2",
+              "version": 1,
+              "sha256": "8f98553b056875d9fea76757c7d89242d41e9334a8efb59773841b926a51b6d2"
+            },
+            "metricsPath": "circuitbreaker_frontier",
+            "metricsVersion": "circuitbreaker-frontier-v2",
+            "scope": "uniform-np-full-b2-actual-length-all-lengths-v1",
+            "model": "full-b2-v1",
+            "notation": "lower-bound",
+            "useForFrontier": true,
+            "columns": [
+              {
+                "key": "circuit_size",
+                "label": "Circuit size lower bound",
+                "direction": "+"
+              }
+            ],
+            "defaultSort": {
+              "by": "metric",
+              "key": "circuit_size",
+              "direction": "desc"
+            }
+          }
+        ]
+      },
       "paretoPolicies": {
         "scoring": {
           "version": "coefficient-exponent-expression-v3",
