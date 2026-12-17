@@ -1,90 +1,365 @@
-# Published coefficient 31/10: construction and proof
+# A uniform NP language with an eventual coefficient of 0.351818225
 
-This applies the cited LY-full, BK-preprint and Shoup-preprint results; it claims no new theorem. Source versions, locators and hashes are listed below.
+## The theorem
 
-## Fixed total family
+For the fixed NP language $L$ below, at every sufficiently large integer bit length $N$,
+\[
+C_{B_2}(L_N)> c\,N\sqrt{\log_2 N},\qquad
+c=\frac{14072729}{40000000}=0.351818225. \tag{T}
+\]
+Use exact nonuniform acyclic circuits with one output, all two-pin Boolean gates, unrestricted sharing and depth. Each retained gate costs one, even degenerate; wires, inputs and output selection are free. Witnesses are not inputs.
 
-Set f_0(empty)=0. For n>=1, let k be the least prime strictly above 2*n^(3/5),
-r=ceil(n/k), t=ceil(sqrt(r)). Fix once a deterministic procedure from Section 3
-realizing Shoup-preprint Theorem 3.2, with deterministic choices fixed by that procedure,
-to produce a monic irreducible q_k over F_2 of degree k. Let K=F_2[Z]/(q_k), with
-polynomial basis 1,Z,...,Z^(k-1). This fixes a single language, not per-length advice.
+**Provenance.** newjordan's `220fb8ba` (see its provenance; signed pricing after Holindauer `b99cdfe6`, `068c4ca9`) plus Holindauer's `b99cdfe6` two-pending excess bound and grade cutoff 18. No prior judgment is assumed.
 
-Append r*k-n zeros to x and split it into r blocks. Interpret each block in K with
-its first bit the constant coefficient; this is an injective F_2-linear map phi.
-Let pi take the constant coefficient, so pi is linear and pi(1)=1. For 1<=i<=r put
-y_i=phi_i(x)^(2^(i+1)-1). Define f_n(x)=pi(Sym_r^t(y_1,...,y_r)), where Sym_r^t
-sums the products indexed by t-element subsets. This uses the precise ascending
-powers in BK-preprint Theorem 2.2, equation (4).
+## The total language
 
-## Uniform P and NP membership
+Let $N$ be the actual input length. Reject for $N<4$. Put
+\[
+r=\lfloor\sqrt N\rfloor,\qquad M=N-r,\qquad
+W(N)=(N+2)^{500},\qquad T(N)=(N+2)^{10000}.
+\]
+Use $r$ program bits then $M$ data bits; reject witnesses longer than $W(N)$. Use read-only endmarked data and witness tapes (alphabet in order: left end, 0, 1, right end), and $T(N)+1$ work cells (alphabet blank, 0, 1). Start in state zero with heads on both left ends and work cell one, with the work tape blank.
 
-One deterministic algorithm computes this function at all lengths. Find k by scanning
-and primality trial division, using q^5>32*n^3 for the strict threshold. Bertrand's
-bound makes k=O(n^(3/5)), so this scan is polynomial in actual input length n.
-Shoup's unconditional fixed-prime procedure is polynomial in k. Binary powering uses
-only O(i+1) field multiplications for each exponent, whose bit length is i+1.
-Field operations in the polynomial basis have polynomial bit cost.
+The program begins with $1^v0$ for $v\ge1$ nonhalting states. In lexicographic order of tuples of state $0,\ldots,v-1$ and the three scanned symbols, read $48v$ entries. Each gives a two-bit work symbol, three two-bit moves in tape order (left, stay, right), and a $\lceil\log_2(v+2)\rceil$-bit next state. Indices are zero-based and integers big-endian. States $v,v+1$ halt accepting and rejecting respectively. Require zeroes in the rest of the program field. Reject invalid indices, truncation, and any attempted move past a boundary. Execute a transition by writing the work symbol, moving the heads and taking the new state. Accept exactly on an accepting halt within $T(N)$ transitions. This is the verifier $V$. Define $L_N(x)=1$ exactly when $V$ accepts some witness for $x$.
 
-Compute the symmetric polynomial without characteristic-two division: start E_0=1
-and E_j=0 for 1<=j<=t; after reading y_i update E_j=E_j+y_i*E_(j-1) in descending
-j from min(i,t) to 1. Splitting subsets by inclusion of i proves the recurrence;
-it takes O(r*t) field operations. Output pi(E_t). Thus one polynomial-time evaluator
-A computes the total family. Use V(x,w)=1 iff w is empty and A(x)=1, with witness
-bound zero. Both directions are immediate, establishing L in P, hence NP. The
-witness is not an input to the target circuits.
+Simulation is polynomial even scanning all allowed regions and the transition table at each step with a binary clock. Each fixed program fits eventually just by fixing the first $r$ ordinary input bits.
 
-## Every integer length and the lower bound
+## Two restrictions
 
-BK-preprint Theorem 2.2 applies to arbitrary integer input length via the injective
-map, not a divisibility assumption or a sparse subsequence. With p=2 and the above
-k,r,t,phi,pi and powers, it is nonconstant on all affine subspaces of dimension
-strictly greater than 6*n^(4/5). Set d(n)=floor(6*n^(4/5))+1. Eventually 1<=d(n)<=n
-and d(n)/n<=6*n^(-1/5)+1/n tends to zero. Zero padding is inside the theorem's
-injection; the circuit bound remains measured against n input bits.
+Choose the constants $k,t,b$ of [walks.md](walks.md) §§1, 5. The first program ignores the witness and performs the test of §1 there with $M_{\rm data}=M$. It takes $O((M+2)^4)$ transitions with a program-dependent constant. Eventually it fits the prefix and clock; its restriction is the exact test, rejecting invalid shift codes.
 
-Apply LY-full Theorem 1.1 to obtain C_B2(f_n)>=(31/10)*n-o(n). The P evaluator
-establishes eligibility and places no uniformity restriction on circuits. The full
-B2 model includes all 16 binary truth tables, unbounded sharing and depth, one
-output and all input assignments; inputs/wires are not gates. The source allows
-constant nodes during substitutions and handles repeated pins and unary effects by
-normalization. Output cases must be covered; no free extra computational basis is
-assumed. Sources: LY-full Sections 1.1, 2.1, 2.4 footnotes 3–4 and Section 3.3.
+For the second program, use the data as the input of $B_M$ of transfer.md §4, substituting $M$ for the length variable of that file. For the list and final algorithm use §§1–2 of the diagonal computation below with $n=\lfloor M/2\rfloor$ and $k=\lfloor M^{1/200}\rfloor$. Reject for $M<4$ or $k<2$. All format and size exceptions in those specifications reject. The program checks the separate witness stream, including its own length bound
+\[
+W_B(M)=(1+(M+2)^{100})(M+2)^{300}\le W(N).
+\]
+There is **no oracle**: the bounded transition relation, $k$ squarings, endpoint elimination and parity of padded assignments implement the specification involving $Q_k$ by §1 of the diagonal computation. With the two-copy representation of transfer.md §5 this meets its §1 table hypotheses. Use its §4 verifier on all records (both directions on intended restrictions proved there). Fix one such implementation; $L$ is independent of this choice.
 
-## Conservative remainder, with source discrepancy retained
+### Fitting the fixed clock
 
-LY-full Corollary 3.8 bounds potential by n/2+5*d/2, while its Theorem 3.9 displays
-n/2+d in a finite expression. The finite expressions differ. The following direct derivation uses the larger
-loss from Corollary 3.8, together with Definition 3.6 and Theorem 4.1:
+Let $P=M+2$. Check lengths before using them (scan at most $W_B(M)+1$ witness bits plus endmarkers). Use $O(\log P)$-bit counters. At active lengths both field searches in transfer.md need at most $P^{80}$ candidates and as many trial divisors per candidate, with bit-polynomial arithmetic in $\log P$. The indexed gate loops of diagonal §1 below, including table conversion, fit $O(P^{20})$ operations by enumeration of coordinates, states, bit tests and gate pairs. The final algorithm has its own $P^{100}$ clock with supplied replies.
 
-    delta*(n-2*d-2) <= mu <= |C|+alpha_I*n+alpha_phi*(n/2+5*d/2).
+As counted in transfer.md §4 there are $O(P^{102})$ field-value certifications including preliminary lists, each with at most $4P$ trials of at most $P^{160}$ bit slots. Per slot enumerate at most $P^3$ sample occurrences at active lengths, compute addresses (each design uses at most $P$ coordinates among $O(P^2)$ seed cells), match preliminary labels by list scans and test at most one supplied $M^2$-bit program on the occurrences. Even with full $P^3$ list scans, $O(P^4)$ pointer comparisons by gate scans per program evaluation and ordinary coefficient loops for polynomial and hash evaluations, $O(P^{30})$ operations per slot suffice. Sum contributions without listing competing polynomials. Thus $O(P^{1000})$ indexed operations and words suffice including generation, all scans, trailing bits and rejection paths. Check malformed sizes before looping.
 
-At alpha_I=48/5, alpha_Q=9/5, alpha_phi=1/5 and delta=64/5 this gives
+Compile by fixed-width binary tracks with position marks and an addressed work list. Scanning to bring bits to scratch space takes at most quadratic time per operation in $O(P^{1000}\log P)$ symbols. Hence $O(P^{3100})$ transitions including input scans fit $T(N)$ eventually. Honest accepting streams work; malformed or overlong streams cannot give spurious acceptances. This implements exactly $B_M$.
 
-    |C| >= (31/10)*n-(261/10)*d-128/5.
 
-The loss is o(n) for the specified d. This does not re-prove the paper's long case
-analysis. The seed coefficient is exactly 31/10; no stronger remainder is asserted.
+## The all-length implication
 
-## Exact arithmetic and the unchanged LP
+If (T) fails then on an unbounded sequence of integer lengths $s=C_{B_2}(L_N)\le cN\sqrt{\log_2 N}$. Restrict to the first program and pin spare bits to zero; constant propagation costs at most one gate (transfer.md §4). This single topology for all shifts and tables gives by walks.md connected degree-four graphs of unbounded dyadic orders with common finite comparison on the spaces of geometry.md. Compression.md supplies maps on one sufficiently large graph (selected after the comparison and initial packing count). Hence (1) of the diagonal computation below gives $C_{B_2}(H_M)>n^{1+\nu}$ eventually for fixed $\nu>0$.
 
-The six terms bounding delta-alpha_I in LY-full Theorem 4.1 are
+Instead install the second program at these same lengths. Eventually $C_{B_2}(B_M)\le s+1\le\lfloor M^{3/2}\rfloor$. Thus by transfer.md (1), $C_{B_2}(H_M)\le s+2=o(n^{1+\nu})$ since $n\sim N/2$, a contradiction. This proves (T) at all sufficiently large lengths, hence $C_{B_2}(L_N)/N\to\infty$. Nonuniform choices concern only the contradiction.
 
-    alpha_I/3, 2-2*phi+Q, 4-4*phi, 3+phi, 5-Q, (5-2*phi+Q)/2.
+All terminating decimals are exact. `certify.py` checks finite inequalities of geometry.md §7 and walks.md §§6–7.
 
-At the published point they are 16/5,17/5,16/5,16/5,16/5,16/5. The admissibility
-conditions include 0<=Q<=alpha_I and 0<=phi<=1/2. The coefficient is
-c=delta-alpha_I-phi/2=31/10. The declared optional checker inputs verify this arithmetic using exact fractions.
+## Powers and finite rational branches
 
-Writing u=delta-alpha_I, combine u<=3+phi, u<=5-Q and
-u<=(5-2*phi+Q)/2 with weights 7/10,1/10,1/5. They sum to
-u<=31/10+phi/2, hence c<=31/10 for this unchanged LP. The feasible point attains
-it. Retuning this LP alone cannot advance the record; the certificate is not a
-barrier to another proof. Passing the LP checker certifies only these arithmetic
-claims, not the full circuit theorem, NP construction or exhaustive case analysis.
+Assume no comparison family. Use walks.md §§5–6 in original units. For dyadic $s\ge2$ sample $s/2$ independent adjusted blocks of $D$. Let $Q_s$ symmetrize $D^{s/2}$; project $Q_s$ by starting with uniform frames and forgetting terminal frames to obtain $D_s$. For eligible $x^0$ of §5, at fixed $s$ as order grows we claim
+\[
+L E_{D_s}(x^0)\ge4s\gamma G-o(1),\qquad G=t\kappa g. \tag{A1}
+\]
 
-## Sources
+### A sampling bound
 
-- LY-full: ECCC TR21-023, front-page date 2021-02-20; Theorem 1.1 p.2; Sections 1.1,2.1,2.4; Definition 3.6, Corollary 3.8 pp.14–15; Theorem 4.1 pp.18–19; https://eccc.weizmann.ac.il/report/2021/023/download/; SHA256 4530cbaf38f0f9a09704e94f7d1f57109895b71b92d0752a285e07d1109a4062
-- BK-preprint: Author preprint 2010-03-12; Theorem 2.2, equation (4), printed pp.6–7 (PDF pp.7–8); https://sites.math.rutgers.edu/~sk1233/affine-disperser.pdf; SHA256 922c9a7d3ed8a5b1ceb07056d9a515043cc7e029d12a9529934d7b60a4d9cfbf
-- Shoup-preprint: Author preprint 1989-01-31; Section 3, Theorem 3.2, printed p.3 and fixed-prime consequence; https://www.shoup.net/papers/detirred.pdf; SHA256 00590fb8f0717338530b067626428781991edb840fb74c37cf846f07f50e0644
+Draw independent input lengths $n,m\sim\pi$ per block. Sum both alternatives, normalizing after averaging lengths:
+
+* Use the §6 pair rule including deletion and adjustment.
+* Draw the overlap class there; for positive resulting radius $j$ use a fresh $T_j$ excursion with weight $\xi_{nm}+a_n a_m(z+h\sigma+F)/\rho^2$, otherwise weight zero.
+
+This gives $D$ since total weight is $1/t$. Put $B_s=2\sum_{\ell=1}^s(n_\ell+1)$ on the input tuple. Its independent law (subscript zero) gives finite second moment by geometric decay. At fixed lengths before normalization the pair rule has density at most four relative to independent uniform labeled paths with fair first signs: color string mass cannot increase ($3a<1$), and there are four sign pairs. The second rule has density at most $2(\chi+3b_*)$ relative to class sampling then a uniform labeled path of its length with fair first sign (identity at zero), since $a_n,a_m\le1$, $z+h\sigma+F<3h$ and orientation costs at most two.
+
+Uniform choices project from every extra frame to uniform core paths, mixtures of original color words independent of initial vertex and first frame (§6). A single uses $2(j+1)$ original steps with $j\le n+m$, hence at most $B_s$ steps overall. Multiplying the summed density bounds over blocks and using the §5 fixed-word estimate bounds the contribution from any input length event $\mathcal A$ to energy on copies by
+\[
+C_s\mathbb E_0[B_s^2{\bf1}_{\mathcal A}] E_1(x^0),\qquad C_s=[t(4+2(\chi+3b_*))]^{s/2}.
+\]
+The event probability is at most $C_s\Pr_0(\mathcal A)$.
+
+### Doubling
+
+In particular $E_{Q_s}(y)=o(1)$ for every $y$ within $o(1)$
+in root mean square of the copied $x^0$, by the preceding bound
+on copies and double stochasticity. We prove (A1) at the level
+of $Q_s$ on every such $y$. For $s=2$ this is walks.md (26)
+after reverting to original units. To double take
+$A=D^{s/2}$, $B=(D^\top)^{s/2}$. At each row, independent draws
+from $A,B$ on $y$ have expected squared distance at least twice
+the variance of their equal mixture. Indeed test the variance
+inequality of the first law at a draw of the second and then test
+the mixture at the first barycenter. Write $m$ for the midpoint
+list between $y$ and the row barycenters of $Q_s$ on $y$.
+By walks.md (19) and the variance inequality,
+\[
+E_{Q_{2s}}(y)=E_{A^\top B}(y)\ge2\mathbb E_i v((Q_s)_i y)
+\ge2E_{Q_s}(m),\qquad \|m-y\|_2^2\le E_{Q_s}(y)/4 .
+\]
+The induction hypothesis applies to $m$, proving the bound for
+the next power. On copies the lifted energy is exactly the projected
+one, giving (A1).
+
+### Finite branches
+
+For fixed $s$ choose an integer cutoff $C$ so that
+\[
+\theta_s=\Pr(B_s\le C)>1-1/s,\qquad
+C_s\mathbb E_0[B_s^2{\bf1}_{\{B_s>C\}}]\le1 .
+\]
+Use normalized probability on the left. Both choices follow by the sampling bound. Condition the whole tuple on $B_s\le C$. The length weights $\prod_\ell\pi_{n_\ell}$ are rational by the ten explicit weights and geometric tail; overlap classes, sign correlations and labels use rational probabilities, and $t^{s/2}$ cancels. No rationality of infinite sums $R_j$ is needed.
+
+Let $Z_s$ describe the product permutation as below, also before conditioning. Grouping by it after conditioning gives finite rational branches independent of the physical graph. Symmetrize and project the retained law to $D'_s$. By the tail bound
+\[
+E_{D_s}(x^0)\le\theta_s E_{D'_s}(x^0)+E_1(x^0)\le E_{D'_s}(x^0)+E_1(x^0).
+\]
+A branch specifies $Z_s$ and a fair direction bit, projecting a
+permutation or its inverse. It is doubly stochastic, with row support
+at most the fixed number $F$ of all frame choices at a physical
+site. Transposition swaps directions by uniform fiber size. For binary
+Shannon entropy $\mathsf H$, concavity of $-u\log_2 u$ applied
+outcome by outcome gives
+$\theta_s\mathsf H(Z_s\mid B_s\le C)\le\mathsf H(Z_s)$.
+
+Apply walks.md (21) to $(D'_s+K_1)/2$, treating the symmetric $K_1$
+as one branch of row support at most three. The branch cost is at most
+\[
+1+\tfrac12\log_2 3+\tfrac12(1+\log_2 F+\mathsf H(Z_s)/\theta_s).
+\]
+The normalized lists have $E_1=O(1/L)$, hence are eligible.
+Combining (A1) with (21) and taking graph order to infinity at this
+fixed $s$ gives
+\[
+s\gamma G\le3+\log_2(3F)+\mathsf H(Z_s)/\theta_s. \tag{A2}
+\]
+
+## Encoding the product
+
+### Weights on messages
+
+For countable probabilities $a_i$ and weights $b_i\ge0$ summing to at most one,
+$\mathsf H(a)=\sum_{a_i>0}a_i\log_2(1/a_i)\le\sum_{a_i>0}a_i\log_2(1/b_i)$.
+For finite right side sum $a_i\ln(b_i/a_i)\le b_i-a_i$ on increasing finite parts of the support; both costs converge monotonically. Functions cannot increase entropy as each message maps to an outcome of at least its mass. Prefix codes of lengths $d$ give weights $2^{-d}$ by disjoint cylinders.
+
+### Two ways to start a run
+
+Use the untruncated law. Expand each block as its one or two excursions
+with their final signs. Continue a run when consecutive colors at the
+junction match. For each run keep the starting color and the reduced
+alternating word of signed turns, including empty. As proved in walks.md §6 this determines the action on the
+whole framed marker set. The ordered list $Z_s$ of these descriptions
+determines the product permutation regardless of any block boundaries
+inside or between runs.
+
+Here $B_i$ for a color denotes a marginal, unrelated to tuple length cost $B_s$. Use the two phases:
+
+* A phase-zero run starts at a block boundary. Let $R^{(0)}$ be the law of the completed run starting at a fresh block in an infinite sequence, **including** starting-color mass $B_i$ (walks.md §6).
+* Phase one starts at the second excursion of a mismatched pair. Use $R^{(1)}$ including starting-color mass $1/3$. Indeed conditional on mismatch, this excursion has its original law, since the first would independently end at a uniform color before testing. Conditional also on its starting color the preceding history does not affect it. The analogous marginal holds for the first excursion.
+
+Let $Y$ be the directed excursion law including starting-color mass $1/3$. Form $M$ by summing the adjusted match weights (including the factor $t$ and both excursion probabilities, excluding deletions) and the singles $tR_j T_j$, on reduced words with their starting colors. Write $*$ for multiplying such weights at matching terminal and starting colors, reducing concatenations and summing by result. Terminal color follows by addition. Let $A$ multiply by $1-B_i$, on the right for terminal colors. Then
+\[
+R^{(0)}=2tY/3+M A+M*R^{(0)},\qquad R^{(1)}=Y A+Y*R^{(0)}. \tag{B1}
+\]
+Indeed internal mismatch of mass $2t/3$ ends the first run. Otherwise, at terminal color $j$ the next independent block starts with $j$ with probability $B_j$ already included in its row. Since $B_j<.335$, continuation ends almost surely, with finite expected length by the geometric bound and bounded conditional mean block lengths.
+
+### Entropy charge
+
+Per block after the first, phase zero starts at color $i$ with probability $(1-B_i)B_i$ by independence. Phase one starts there with probability $2t/9$ per block. Set
+\[
+W_i=(1-B_i)B_i+2t/9,\quad P_i=((1-B_i)R^{(0)}_i+2t R^{(1)}_i/3)/W_i.
+\]
+The respective conditional laws are $R^{(0)}_i/B_i$ and $3R^{(1)}_i$: external break imposes no further condition given the starting color. Finite entropies follow by coding length $j$ with $j$ ones then zero, initial sign (fixed at zero length) and $j$ magnitude bits.
+
+Send run count minus one in $\log_2 s$ bits, initial color in two bits and at each break one bit choosing a color different from the last terminal. Use weights $P_i(w)$ for each complete run except the last, and the above prefix code for the last. Product weights sum to at most one by successive summation in decoding order; phases are unnecessary.
+
+For nonnegative complete-word charges include even the last run extended to completion. Summing at potential start positions, without conditioning on run count, gives expected charge at most $(s/2)\sum_i W_i\mathsf H(P_i)+O(1)$: the first start has bounded cost since the mixture dominates a positive multiple of its law. Expected breaks are at most $(s/2)\sum_i W_i$. The partial last run also has bounded expected elementary cost: conditional on blocks through the one $\ell$ places before the last, its inclusion requires $\ell$ external matches of combined probability at most $.335^\ell$; sum this times the mean full block length. Thus
+\[
+\mathsf H(Z_s)\le hs+O(\log s),\qquad h=\tfrac12\sum_i W_i(1+\mathsf H(P_i)). \tag{B2}
+\]
+
+### Word representation
+
+Increments are one plus the bit modulo three. Use sentinel-prefixed strings, first sign separately, empty at sign bit zero. Signs alternate. Opposite signs concatenate at a join; equal signs match suffix against reversed second string. Unlike bits cancel; first equal bits (least set bit of masked complemented XOR) merge to their complement. If all common bits cancel, advance any surviving second suffix's sign by its deleted prefix length. These implement walks.md §6.
+
+### Excess via two pending turns
+
+Bound expected excess over 17 in (B1) (after Holindauer `b99cdfe6`). `excess` keeps a pending suffix $u$ of at most two letters (twice sign bit plus magnitude bit), initially empty. Reduce each adjusted component at the join ("Word representation"); as it alternates only its first two letters meet $u$. Keep the last two letters of the result (all if shorter), emitting the rest, which further reductions only shorten. Length, end color and first and last two letters suffice for grouping.
+
+Triple rows: use $M$ plus terminating $2tY/3$ in phase zero, $Y$ in phase one. Otherwise stop with probability $2/3$ or continue in phase zero with $1/3$. Multiply the update by 1.005: with $.33270<B_i<.33430$ checked, this covers conditioning $1/(3B_i)$ in phase zero even combined with stop or continuation factors $3(1-B_j)/2,3B_j$ at terminal $j$. At threshold $0\le q\le17$ with $d$ emitted charge $(d-q)_+$ plus the cost at $p=(q-d)_+$ (entry zero at negative indices): $(h-p)_+$ on stopping with $h$ pending, else the continuation bound; the immediate numerator before dividing by three is $(d-q)_++2(d+h-q)_+$. Start at 6 by (B3) plus two pending. Use fourteen phase-zero updates then phase one. Mix from empty in ratio $1:t$, multiplying by 1.0008 since `verify` checks $(1+t)\max(B_i(1-B_i),2/9)<1.0008 W_i$ outward. Round up, scaling masses and costs by $U$.
+
+Split off lower components before grade pruning independently given their values. For omissions of original length $n\le35$, `rem` subtracts retained from upper gross (B3) coefficients at original length. Each split gives $2^n$ strings per start color with equal combined weight; include retained deleted identities since these cost nothing. Allow $6\cdot2^n$ grid units per special split for separate floors (two per string and factor three; harmless on $Y$). Charge $d=n+|u|$, reset and maximize empty continuation over colors (an earlier valid bound suffices). Above 35 charge $n+2+4/3$ by initial mean with continuation, subtracting lower masses and moments through 35 from upper totals. Ignoring shortening at omitted components is safe by concatenation.
+
+### Signed charges
+
+Use walks.md §7 notation. Score a turn $i\to j$ by its sign times $D_j-D_i$, $D=(0,3,5)$. Sum $\phi$ after block adjustment; equal-sign sums telescope so reductions preserve it. Write $\Phi$ for the mass-weighted sum (absolutely convergent by finite mean length). Then
+\[
+\sum_i W_i\mathbb E_{P_i}\phi=\Phi(M)+4t\Phi(Y)/3\ge\texttt{drift}.
+\]
+To see this use the score equations from (B1): $\Phi(R^{(0)})=2t\Phi(Y)/3+\Phi(M)+\sum_i(B_i-2t/9)\Phi(R_i^{(0)})$, $\Phi(R^{(1)})=\Phi(Y)+\sum_i\Phi(R_i^{(0)})/3$, by terminal marginals (internal mismatches contribute $2t/9$ per color) and complementary stopping probabilities. Multiply the second equation by $2t/3$, add the first and move the continuation terms to the left to get the claimed identity.
+
+`phi` extends strings from positive sign; negate for negative starts. `Y[n]` sums scores of prescribed words at length $n\le15$, checked nonnegative. Longer excursions have zero mean, so use lower weights for $Y$ and singles. `drift0` counts retained singles and adjusted pairs through total 15 in grid units. `blocks` uses only such pairs, rounded down per action before pooling. Debit 75 (maximum absolute score there) times the difference between upper gross match mass through total 15 and summed `blocks` in the same units, including empty on both sides since identities score zero. For larger totals the arms retain uniform string marginals given match and lengths, without sign changes; matching probability $1/3$ cancels the three in the weight. Thus add twice the first-arm contribution with factor $t(a-\chi)$ and other length through 24, omitting only nonnegative means.
+
+In each starting color put $L=(|w|-17)_+$, $v=\phi-17L$, $b_w=2^{(v-303)/8}$, $u_w=\max(\widehat p_w,b_w)$, $Z_i=\sum_w u_w$, $d_i=1-\sum_w\widehat p_w$. By weights $u_w/Z_i$ and $c_w=\log_2(1/u_w)+v/8\le303/8$,
+\[
+2h\le\sum_i W_i(1+\sum_w\widehat p_wc_w+303d_i/8+17e_i/8+\log_2 Z_i)-\texttt{drift}/8.
+\]
+Indeed charge omissions at the cap then undo the shift on full laws. Use the upper log prices of walks.md §7 and upper $W_i$ on the checked positive terms grouped before $\log_2 Z_i$.
+
+`root(j)` floors $U2^{j/8}$ by three integer square roots. For retained lengths $-129\le v\le95$, `flr` floors $Ub_w$, giving exact cap decisions and lower overlaps `saved` with retained masses. Initially `slack` bounds $U\sum_{i,w} b_w$ above. Indeed `vol` sums before the $2^{-303/8}$ factor, starting with three empties and extending both first signs by terminal color with alternating signs, rounding factors and sums up. From length 74 count four times that layer instead of summing on: subsequent ratios are at most $2\cdot2^{(5-17)/8}<3/4$. As $Z_i-1=\sum_w(b_w-\min(\widehat p_w,b_w))-d_i$, subtract .9985 times summed deficits and lower overlaps in grid units, since $.44820<W_i\le\texttt{mass}[i]<.44880$. Thus $\sum_i W_i(Z_i-1)\le\max(\texttt{mass})\cdot\texttt{slack}/U$. Use $\ln Z_i\le Z_i-1$ and $\ln2\ge2/3$ by convexity of the reciprocal, dropping negative total credit.
+
+### Completing the comparison
+
+By walks.md §7 the complete-run rate in (B2) and the gain in (A1) satisfy
+\[
+h<3.48102537<\gamma\cdot3.8778085720<\gamma G .
+\]
+Divide (A2) by $s$ and let dyadic $s$ tend to infinity. Since
+$\theta_s>1-1/s$ and $F$ is fixed, (B2) implies $\gamma G\le h$,
+a contradiction. This completes the comparison claim in walks.md.
+
+## The diagonal computation
+
+The following self-contained part has its own sections 1–5 and equation
+numbers. Its equation (1) is the strict bound on $H_M$ used in the
+all-length implication. References to “this file” inside this part refer
+to the diagonal computation. The main theorem above is labeled (T).
+
+# The fixed trace test and its lower bound
+
+Use $M$ for the length passed to transfer.md, $n=\lfloor M/2\rfloor$, and $k=\lfloor M^{1/200}\rfloor$. This file specifies the algorithm $H_M$ on $n$ bits before any choices of graphs, blocks or circuits. It also proves that, **if the graphs of walks.md exist**, some $\nu>0$ satisfies
+\[
+C_{B_2}(H_M)>n^{1+\nu} \tag{1}
+\]
+for every sufficiently large $M$. The value of $\nu$ has no role in the verifier.
+
+## 1. The private Boolean query
+
+Let $Q_k$ be the following fixed language of $k$-bit words. Return zero when $k<2$. Use big-endian unsigned integers, and put $l=\lceil\log_2(k+2)\rceil$. Read three $l$-bit fields for a nonhalting state count $1\le v\le k$, a data length $d\le k$, and an assignment length $h\le k$. Next read the deterministic transition table defined below, $d$ bits of data, and require the remainder to be zero. Reject truncation or malformed encodings.
+
+The program has two read-only endmarked tapes for the data and the $h$-bit string $y$, and one work tape of $k$ cells. Read symbols, in order, are left end, 0, 1, right end. Work symbols are blank, 0, 1. The read heads start at the left ends and the work head at the first cell, with all cells blank. Start in state zero. For each tuple of a state $0,\ldots,v-1$ and the three scanned symbols in lexicographic order, read a two-bit new work symbol, three two-bit moves in tape order (left, stay, right), and an $l$-bit next state. Use zero-based indices with $v,v+1$ the accept and reject states. Out-of-range entries invalidate the program. Thus the table uses $48v(8+l)$ bits. A move across a boundary fails. The query is the parity of the $h$-bit assignments on which the program accepts within $2^k$ transitions. Errors and timeouts contribute zero. A fixed interpreter can decide this by enumerating $y$ with a binary counter and simulating with a $k+1$-bit clock, using $O(k^2)$ space even with separate parsing and tape areas. No such enumeration is undertaken by the NP verifier.
+
+Here is a direct uniform table realization for transfer.md, specifying the query independently of any particular universal interpreter. On Boolean coordinates use the word, a $k$-bit $y$ with the last $k-h$ positions required zero, and three configuration arrays of $O(k)$ bits each. Use one-hot head positions on the two $k+2$ read positions and the $k$ work positions, two bits per work cell, and $l$ state bits. An endpoint is legal if all symbols and state codes are in range and each head has exactly one mark within its tape bounds. Construct the Boolean relation of equality or a valid transition between legal endpoints, with halting states admitting no proper transition. The program parse, input range tests, initialization and acceptance tests are ordinary Boolean circuits. To be explicit about uniform bounds, scan all $k$ possible state rows, testing fields only for states below $v$. Locations beyond the word can be read as zero with a separate length check. For data access, enumerate the possible $v$ to locate the start, then select the marked read position. Check each head by a disjunction and pairwise exclusions, select the scanned work symbol by the head bits, select the current table row by equalities of codes, then check each resulting head, cell and state. Binary comparisons and additions can scan bits from one end with a carry or a comparison flag. Even using a separate scan of the word per candidate offset and coordinate, these circuits are generated in polynomial time and have $O(k^4)$ gates.
+
+Square the relation $k$ times using a shared intermediate array and OR-elimination of its bits as in transfer.md §5. Check the specified initial and accepting configurations and eliminate the endpoints by OR. Include the parse and padding tests, then eliminate the $k$ bits of $y$ one by one by XOR of the restrictions to zero and one. The halting and equality conventions make this exactly the bounded reachability test on each padded assignment. OR only tests existence, so waiting at intermediate vertices creates no multiplicity. The padding gives precisely one word per $h$-bit assignment. Convert these Boolean table operations to the field rules by the disjoint copies and coordinate merges of transfer.md §5. There are $b=O(k)$ field coordinates and $J=O(k^5)$ stages, within the size bounds of that file. The last table at the query word and all remaining coordinates zero gives the Boolean answer. Use the coordinate of the constant polynomial-basis monomial for that bit.
+
+All constructions here are fixed deterministic loops. Lists may always be generated in increasing index order, Boolean conjunctions and disjunctions folded from left to right starting with their neutral constants, and bits eliminated in coordinate order. Fix the circuit generation once, independently of every lower-bound parameter. The argument works for every such fixed uniform implementation of the specified tests with the stated resource bounds.
+
+## 2. A processor and a deterministic trace test
+
+Return zero if $n<64$. Put $w=64\lceil\log_2(n+2)\rceil$. A word consists of $w$ bits in big-endian order. The $n$-bit argument starts with four words $R,A,u,i$. Require $R,A,u$ to be powers of two at most $n$, $u\ge16$, $A\le u/16$, and $0\le i<R$. Next come $A$ words of a description, followed by the trace fields below and zero padding. Reject malformed fields and lengths that do not fit. The intended interpretation is processor $i$ of $R$. Across the processors, processor $i$'s description words occupy indices $i+Rj$, $0\le j<A$, of a common $RA$-word description $\mathcal D$. A single processor knows only its own fragment.
+
+### Machine checked by the trace
+
+All 16 word registers and the word program counter start at zero, with phase zero, an empty buffer and the padding flag zero. Instructions are five words $(\mathrm{op},x,y,z,b)$, with $x,y,z<16$. Use consecutive opcodes starting at zero in this order.
+
+* Load immediate $b$, copy register $y$, add, subtract, AND, XOR, left shift, right shift, unsigned less than. The last seven operations use registers $y,z$ in order. Results go to register $x$. Arithmetic wraps modulo $2^w$, shifts fill with zero and shifts by at least $w$ return zero. A comparison returns a bit.
+* Load description, load work, store work, store output. Address by the contents of register $y$, with data in register $x$. Loads write $x$ and stores read it. Only bit values are allowed in the output area.
+* Jump if register $x$ is zero to word $b$, binary choice writing the chosen bit to $x$, accept, reject.
+
+Ignore unused operands. Unless halting or taking a jump, advance by five words. Reject program-counter overflow, unaligned fetches, out-of-region accesses, invalid opcodes and rejecting halts. Fetch all five words from the description starting at the counter in five consecutive microsteps. Execute in a sixth microstep, with at most one memory access. The four disjoint address regions, numbered in order, are description, work, output and dummy. Work has all $w$-bit addresses. The other sizes are $RA,Ru/16,1$, respectively for description, output and dummy. All are initially zero. The description can be written only during initialization. Dummy accesses are reads of zero at address zero.
+
+Let $U=Ru$ and $L=\log_2 U$. There are $U$ rows numbered $0,\ldots,U-1$. Each has a single probe.
+
+1. Rows $0,\ldots,RA-1$ write the description at their row indices.
+2. Rows $RA,\ldots,U-U/16-1$ perform the machine microsteps. The first has the initial state. Require an accepting halt within this interval and thereafter use only canonical padding rows. Nonprobing steps and padding use dummy accesses.
+3. The last $U/16$ rows in order read all output cells starting at zero.
+
+### Row checks
+
+A probe tuple is five words giving region, address, chronological row number, write flag, and value. Each row vector uses $V=31+5L(L+1)/2$ words. Its fields in order are the 16 pre-step registers, counter, phase from 0 to 5, five-word instruction buffer, padding flag, choice bit, original probe tuple, one probe tuple after every sorting layer, and a current-memory-value word for the sorted row. Initialize all inactive fields to zero and check this convention. In particular the buffer contains only the words already fetched in the current instruction and clears on completing it. The choice bit is zero except at execution of a choice instruction. Simulation padding has padding flag one and no live machine state. The initialization and readout rows have no machine fields, including a zero padding flag.
+
+At every original probe require the row number to equal the chronological index. Require write, padding and choice flags to be bits. Check each row's probe and chronological transition, including the next pre-step state, using the returned read value from its probe. The end of the simulation interval must be padding or an accepting transition. Check initialization data against the corresponding local description words. To check memory globally, sort the original probes by the first three words lexicographically. Check both outputs of every compare-exchange via the supplied tuples. For the final sorted sequence, the preceding current value at a new region-address is zero, and otherwise is that of the preceding row. A read must return it and leave it unchanged. A write sets the new current value to the written value. These tests use adjacent rows and the chronological row numbers in the sorted keys are unique.
+
+The sorting network doubles the span from 2 through $U$. For a span $s$ use strides $s/2,s/4,\ldots,1$, comparing a row to the row obtained by XOR with the stride. Keep the smaller tuple at the smaller row if the bit of value $s$ in the row number is zero, and reverse otherwise. To verify sorting, threshold the keys at any cut. Compare-exchanges commute with thresholding. At the start of a span, the two halves are sorted in opposite directions by induction. Their binary concatenation has its ones in a cyclic interval. Comparing antipodal positions, the half of minima is all zero if at most half the bits are ones, and otherwise the half of maxima is all one. The other half still has a cyclic interval of ones, by projecting the shorter interval of ones or zeroes to the half-sized cycle. Induction on the remaining strides sorts both halves and hence the span in the prescribed direction. This proves the sort on every threshold and thus on the original keys. It uses $L(L+1)/2$ layers.
+
+### Pairing the rows
+
+Processor $i$ checks its rows $i+Rj$, $0\le j<u$. Use the distinct nonzero XOR masks consisting of the $L$ one-bit masks and the $L$ suffixes of ones. There are $2L-1$ since they intersect just at 1. This covers each comparison and the XOR between any two consecutive rows. For each local row in order allocate two local copies of its whole vector, then a send and a receive vector for every mask in increasing order. Check equality of both local copies and all sends. Use the receives as the necessary neighboring vectors when doing the checks above. A receive not needed for a check can be ignored. The local trace thus uses exactly $4LuVw$ bits. The last output reads at this processor yield $u/16$ bits in order, corresponding to output addresses $i+Rj$ for $0\le j<u/16$.
+
+For the proof below, pair the two local copies bitwise. For mask $s$ pair a send from row $i+Rj$ with the corresponding receive at processor and local row
+\[
+i\mathbin{\rm xor}(s\bmod R),\qquad
+j\mathbin{\rm xor}\lfloor s/R\rfloor.
+\]
+All trace bits are paired exactly once. Each pair is between **distinct local slot types**, joined across processors by a fixed XOR independent of the processor number. This holds for chronological carries too, since all masks always have slots. Any needed slot and its mate can be indexed in $\log^{O(1)}n$ bit operations. Pairing is used only in the proof. The function on an individual argument does the local checks on the fields it is given.
+
+### Jobs and correctness
+
+In the $u/16$ output bits of this processor parse a sequence of jobs. Each starts with a one bit, then a $w$-bit length and that many bits. A zero in place of the start marker means the entire remaining suffix must be zero. Empty lists and exact end of field are valid. Reject truncation or a length exceeding $k$. Pad each job on the right with zero bits to length $k$ **here**, and require $Q_k=1$ on each padded word. Return one if and only if all checks pass. This is $H_M$. It has a fixed polynomial running time with table replies, even if each access to a word is a full rescan. For example take $R_{\rm time}(M)=(M+2)^{100}$ in transfer.md for the final algorithm, using direct loops on positions, rows, layers, masks and word bits, with a rejecting timeout. Each dimension is at most $O((M+2)^2)$, each row has $O(\log^2(M+2))$ words, and indexed reads can use linear scans. There are at most $n$ calls, each writing at most $O(M)$ bits of address at active lengths. School arithmetic and these loops take less than this clock eventually.
+
+For fixed compatible headers and description fragments, summing over the pairs means using one bit variable per pair. Before the job checks, a successful global assignment is exactly an accepting public machine path with its unique trace. Indeed the pairs and equality tests force all copies of every row, including unused receives. The sort is deterministic on the probe keys. The sorted recursion forces every read to see precisely the last preceding write or zero. Induction in time therefore forces the genuine computation given just its actual choice bits. The forced padding prevents multiplicities on halts. Conversely every path meeting the clock and accepting fills all row data, current values, messages and otherwise unused fields uniquely. A malformed list of jobs gives the path weight zero. For a well-formed list, the job checks make its weight over $\mathbb F_2$ the product of the stated query bits, including the empty product one.
+## 3. Closing a hypothetical circuit
+
+Assume the hypothesis for (1). Fix the parameters $b_0,C_2$ and all finite maps from compression.md. Choose the following auxiliary numbers, used only to construct a special description for the contradiction:
+\[
+\sigma=1/200,\quad \beta=\sigma/32,\quad
+D_0=\max(1,b_0,\lceil\log_2 C_2\rceil),\quad
+\alpha=\beta/(1024D_0),\quad \nu=\alpha/4 .
+\]
+At every sufficiently large $M$, use
+\[
+\begin{split}
+t&=\lceil\alpha\log_2 n\rceil,\qquad
+B_0=2^{\lfloor\beta\log_2 n\rfloor},\qquad R=B_0\,2^{b_0t},\\
+A&=2^{\lfloor(1-\beta/2)\log_2 n\rfloor},\qquad
+u=2^{\lfloor(1-\alpha/4)\log_2 n\rfloor}.
+\end{split}
+\]
+The letter $B_0$ here denotes a bundle size. These are integer sizes obtainable by comparisons of powers. They can equally be supplied in the description. We have
+\[
+R=O(n^{\beta+\beta/1024}),\quad C_2^t=O(n^{\beta/1024}),
+\quad A=o(u),\quad u\log^{O(1)}n=o(n).
+\]
+Hence the layout of §2 fits the $n$ bits of each processor, including all word factors.
+
+Suppose one circuit of size $s\le n^{1+\nu}$ computes $H_M$ exactly. Its topological description with both pins of every gate, the truth tables and the output pointer takes $O(n+s)$ words. Description capacity $RA=\Omega(n^{1+\beta/2})$ words suffices for this circuit, the fixed program below and the parameters, since $\nu<\beta/2$. Place the fixed instructions at the start, data following them at known locations, with zero filler. Code can access its own constants and data by description loads. The description does not contain the results of any queries.
+
+For any such $\mathcal D$, fix the $R$ input fragments, headers and zero padding as in §2, leaving exactly the paired variables. For the argument $x_i$ at processor $i$, set
+\[
+Z(\mathcal D)=\sum_{\text{paired bits}}
+\prod_{i=0}^{R-1} H_M(x_i)
+\quad\text{in }\mathbb F_2. \tag{2}
+\]
+First substitute the supposed circuit at each processor. A gate is its truth relation on three bit arguments. As in walks.md §1 give every use its own edge via equality trees, and attach a unary accepting pin. Give each input coordinate its own site even if unused. A used input is an equality between its supplied bit and its signal. An unused input terminates at an all-ones unary array, so free assignments still have exactly the weight in (2). Terminate unused gate outputs the same way. Accept a direct circuit input by attaching the accepting pin to that use. A constant output can be realized by one additional gate. Fixed inputs, including padding, use separate literal pins. Paired arguments are joined between their distinct sites. This is a trivalent network on $O(n+s)$ site types per processor. Acyclic evaluation gives one consistent internal assignment before the output test. Thus the closed value is exactly (2), without any claim of additivity of circuit size.
+
+Combine the low $\log_2 B_0$ bits of the processor index into a bundle at every site type, leaving $b_0t$ binary lane coordinates. An internal edge has no shift. Every paired edge has a fixed XOR by §2, whose low part is a permutation within one bundle absorbed at one endpoint and whose high part is a lane displacement. The initial factors are therefore repeated truth relations or pins, with possible permutations. Orient each undirected edge in one direction and add the opposite arc at width zero. There are no base loops because every paired edge joins distinct slot types and all internal edges use distinct site occurrences. If needed subdivide an edge by an equality. To pad every vertex to $d_0$ in both directions, add a disjoint copy of the base with all widths zero and all factors one. Join each vertex to its copy by as many opposite zero pairs as its deficit. This preserves the value and gives
+\[
+P_0=O((n+s)R/B_0),\qquad W_0=B_0.
+\]
+
+One program can form this network from its description without visiting $Rn$ individual bits. Read the circuit using one record per gate and build its lists of uses by linked records or prefix counts. There are at most $2s+1$ consumers apart from terminations. Use the slot formulas of §2 to generate the paired edges once per coordinate, then instantiate the $R/B_0$ high lanes. Repeated factors and the fixed zero bundles have constant-size tags and width or XOR fields. The headers and description pins use $O(R(A+1)w)$ varying literal bits in total, obtainable by indexed reads, including reads of the very program words. These values do not change the pairing or the topology. Indices for the given sizes and arrays need $O(\log n)$ bits.
+
+## 4. A program with two branches
+
+The fixed public program starts with one binary choice. One branch accepts without writing anything. On the other branch it constructs the network just described, computes a history of $t$ blocks by compression.md §§3–8, guesses every final shared bit once, and writes one private job per terminal. Reject invalid outer choices. There is one successful public path before the job tests for each admitted history and final labeling. In particular all global layout decisions are deterministic functions of the outer tuples. There is no guess of the internal selector strings except as prescribed shared or local variables.
+
+A job gives the program from §1 that tests one local assignment, a flattened terminal description with the required literal and final-argument bits, and the exact number $h$ of independent hidden bits. The latter is computed by summing lengths, with one range per variable, without writing the assignment. The fixed finite tables of the block may be built into this program. Its number of states is fixed before $M$ grows. In the $l$-bit state encoding it uses $O(\log(k+2))$ bits up to a fixed factor. Enumerate fields and masks in the same canonical order at both ends of each wire. Local tests are exactly those of compression.md §8. The two demand arguments of an old wire that are locally summed independently are distinct variables. A shared supply between two local roles at one host uses a single variable. Repeated uses read the same variable. A single work tape suffices, using scans over the data tape, the assignment and the workspace and binary counters for the records. If a fixed number of tracks are wanted, represent them by consecutive fixed-size strings on the work tape and scan for their head positions. This changes time by a polynomial factor and space by a constant factor. Hence $Q_k$ gives exactly the local contraction, provided the following size checks hold.
+
+With $H$ as in compression.md §8 we have $H=O(\log n)$. The job length before final zero padding, hidden assignment length and all charged operand widths together are bounded by
+\[
+O\big(C_2^{2t}(B_0+1)\log^{O(1)}n\big)
+=O(n^{\beta+2\beta/1024}\log^{O(1)}n)=o(n^{2\beta}).
+\]
+Even the quadratic space bound in §8 of that file is $o(n^{4\beta})$, which fits $k$ since $4\beta<\sigma$. The running time of the private program on one assignment is polynomial in $n$, hence below $2^k$ eventually. Every needed state count and length field fits. All these bounds are uniform over admitted histories for the fixed block.
+
+Only the unpadded job, with its start bit and word length, is written by the public computation. One may first scan the records to determine lengths and then emit the records. The total work counting every written bit and every choice is at most
+\[
+O\left(\left(C_2^t P_0+RA+2^{-t}P_0(B_0+1)\right)
+\log^{O(1)}n\right). \tag{3}
+\]
+Indeed the first term covers all topology, history, record and job-header work by compression.md §8. The second pays for all varying literal data, since each old factor has one terminal and $A\ge1$. The third pays for the final labels, including both end copies, by (19) of that file. Internal computations such as repeating a fixed template according to a width, scanning the selector or checking all bits of a bundled gate take place inside the private test. The private interpreter can reconstruct all such repetitions from its records.
+
+Divide (3) by $R$. The three resulting powers, before logarithmic factors, have exponents at most
+\[
+1+\nu-\beta+\beta/1024,\qquad
+1-\beta/2,\qquad 1+\nu-\alpha.
+\]
+All are strictly below $1-\alpha/4$. Therefore (3) is $o(Ru)$. Pack successive whole jobs greedily into output blocks of $u/16$ bits, each block assigned to one processor. Each job has length $o(u)$, so every closed block before the last is at least half full. The total number of blocks used is $o(R)+1\le R$ eventually. Write bit $j$ of block $i$ to address $i+Rj$ as in §2. Unwritten bits are zero. In particular there is no public charge of $k$ bits per job.
+
+For precision concerning the RAM, all steps described use fixed loops, bit operations, bounded finite tables, binary integer operations and indexed reads and writes. Fixed code, including an arbitrary finite table, can be compiled to finitely many instructions before choosing the later length. Any needed extra registers can be stored at fixed work addresses. Integer multiplication, comparisons on several words, interval intersections, shifts, division with remainder and integer square-root comparisons can be implemented by scans and elementary binary algorithms in $\log^{O(1)} n$ instructions on the $O(\log n)$-bit record numbers. The constants in these bit lengths can depend on the block. Such data can occupy several words. Addresses index actual records, not the values represented by multiword lengths. The construction uses at most (3) times a fixed polynomial in $\log n$ work cells, plus its input and output regions. Consecutive arrays and the explicit low-dimensional indices of compression.md §8 fit the $w$-bit address space, since $Ru\le n^2$, even after any fixed factor and these logarithms. The fixed program need not contain $n,M$ or a circuit in its instruction stream. These are read as data. This implements the stated procedure on the instruction set in §2. Even with instruction fetches the $o(Ru)$ microsteps fit in the simulation interval of length $Ru-RA-Ru/16$. These estimates apply on all admitted branches. An error or timeout produces no accepting path.
+
+## 5. Contradiction at each length
+
+Install this program, the hypothesized circuit and the parameters in a single $\mathcal D$ as in §3. This uses the same word layout the program will read in forming the literal pins. It only copies literals of its description as data. No recursive call to $H_M$ or to a circuit for the transfer language occurs in the program.
+
+Evaluate (2) by the trace interpretation of §2. The silent branch contributes exactly one because its unique trace has all output lists empty. On the other branch sum over histories and final labels. For each one the product of all the processor tests is the product of the local contraction values returned by the private queries. By repeated (18) of compression.md this branch contributes exactly the contraction in §3. By the assumed circuit correctness on **every** $n$-bit argument, that contraction is (2) itself. We have proved
+\[
+Z(\mathcal D)=1+Z(\mathcal D)
+\qquad\text{in }\mathbb F_2 ,
+\]
+which is impossible. This proves (1). The argument used only the existence of a sufficiently small circuit at the very length being contradicted. Every threshold after fixing the finite block is independent of which circuit at that length was proposed.
