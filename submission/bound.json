@@ -1,33 +1,36 @@
 {
-  "version": "circuitbreaker-expression-v1",
+  "version": "circuitbreaker-expression-v2",
   "convention": "uniform-np-full-b2-actual-length-all-lengths-v1",
-  "family": "The single total BK/Shoup family defined in proof.md: f_0=0; for n>=1 choose the least prime k>2*n^(3/5), r=ceil(n/k), t=ceil(sqrt(r)); fix one deterministic Shoup F_2 irreducible-polynomial algorithm; pad x with zeros into r field blocks, set y_i=phi_i(x)^(2^(i+1)-1), and output the constant coefficient of Sym_r^t(y_1,...,y_r). The fixed algorithm and field basis are as specified in proof.md.",
-  "theorem": "For this one total uniform polynomial-time family, hence in NP with empty witnesses, C_B2(f_n)>=(31/10)n-o(n) at every sufficiently large integer length n=|x| in the full Li–Yang B2 model.",
+  "family": "The single fixed total uniform NP language L defined in proof.md Section 1. For N < 4 output 0. For every integer N >= 4, parse the first r = floor(sqrt(N)) bits as a program header selecting between (i) the shifted k-bank truth-table test (walks.md) and (ii) the short-query signed existential predictor (transfer.md + diagonal.md), with witness bound W(N) = (N+2)^500 and clock bound T(N) = (N+2)^10000.",
+  "theorem": "For this fixed uniform NP language L, in the full single-output B2 circuit model at actual input length N, there exists N_0 >= 1 such that for every integer N >= N_0, C_B2(L_N) >= (39/100) * N * (log2 N)^(1/2) with empty explicit remainder, yielding the p = 1 lane_endpoint projection.",
   "guarantee": {
-    "kind": "polynomial_log",
-    "coefficient": {
-      "numerator": "31",
-      "denominator": "10"
+    "kind": "eventual_lower_bound",
+    "leading": {
+      "kind": "polynomial_log",
+      "coefficient": {
+        "numerator": "39",
+        "denominator": "100"
+      },
+      "exponent": {
+        "numerator": "1",
+        "denominator": "1"
+      },
+      "log_exponent": {
+        "numerator": "1",
+        "denominator": "2"
+      },
+      "loglog_exponent": {
+        "numerator": "0",
+        "denominator": "1"
+      }
     },
-    "exponent": {
-      "numerator": "1",
-      "denominator": "1"
-    },
-    "log_exponent": {
-      "numerator": "0",
-      "denominator": "1"
-    },
-    "loglog_exponent": {
-      "numerator": "0",
-      "denominator": "1"
+    "remainder": {
+      "kind": "explicit",
+      "terms": []
     }
   },
   "projection": {
-    "kind": "finite",
-    "coefficient": {
-      "numerator": "31",
-      "denominator": "10"
-    },
+    "kind": "lane_endpoint",
     "exponent": {
       "numerator": "1",
       "denominator": "1"
