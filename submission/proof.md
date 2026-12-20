@@ -1,90 +1,197 @@
-# Published coefficient 31/10: construction and proof
+# Eventual coeff. 1037631/2949224
+## The theorem
+For fixed NP language L below,at every large enough int.bit len N,
+C_{B_2}(L_N)> c N sqrt(log_2 N);
+c=1037631/2949224>0.35183187170.(T)
+Use rules.md full nonuniform single-output B_2,counting ret.gates.Witnesses are not inputs.
+Adapted from carni-ships,Yukon 179c365d-e673-461d-8962-538f44ad104a,revision c78bc777deed,incl.the earlier work credited there.We recode breaks,erase idents.and refine word estimates.This version (after sarojaerabelli 4fb03cb3-30e7-42dd-858b-22b7cce80002,revision a300bd8a) adds grade E=20,offset 42,exact matched-pair len split (N<=19),prescribed-sign non-special pairs of totals 16..19 (not reoriented),tol 1e-14,rigorous float bds.and a two-phase,memory-restructured certify;window/len-18/split knobs per carni-ships 002eee26 note;Z pruning split per main session;exact coding credits;g19 len 17,short log2 (main);credits C_2,C_3 (main-5);iQ/je speedups,per-L pruning,offset 43 (entropy),window 12 (main-4);len-18 geometry window (main-3),je-sparse (main-2)/intvl.speedups (main-4);short-suffix loops (main);oriented singles j>=16 (main-5);long-arm pairs (main-3;exact E max main-4/5);geom.refit (main-2);K=16,omega exc.lens 12-13 (main);speedups,g19 k<=13,golf (main-3);blob golf (main-2);doc golf (main-5);base yukonautominer b4a950d8;entropy T=1e-15 tL5..17 (carni-ships).
+## The total language
+Let N be actual input len.Reject for N<4.Put
+r=floor(sqrt N);M=N-r;
+W(N)=(N+2)^500;T(N)=(N+2)^10000.
+Use r prog.bits then M data bits;reject witnesses longer than W(N).Use read-only endmarked data&witness tapes (alphabet in order:left end,0,1,right end),and T(N)+1 work cells (alphabet blank,0,1).Start in state zero w/ heads on both left ends&work cell one,with work tape blank.
+The prog.begins w/ 1^v0 for v>=1 nonhalting states.In lex.order of tuples of state 0,...,v-1&three scanned symbols,read 48v ents.Each gives two-bit work symbol,three two-bit moves in tape order (left,stay,right),and ceil( log_2(v+2))-bit next state.Inds.are zero-based&ints.big-endian.States v,v+1 halt accept.and rejecting resp.Require zeroes in rest of prog.field.Reject invalid inds.,truncation,and any attempted move past boundary.Execute trans.by writing work symbol,moving heads&taking new state.Accept exact on accept.halt within T(N) trans..Let L_N(x)=1 iff this verifier V accepts some witness for x.
+Simulation is poly.even scanning all allowed regions&trans.table at each step w/ bin.clock.Each fixed prog.fits eventu.just by fixing first r ord.input bits.
+## Two restr.
+Use k,t,b of walks.md §§1,5.Program one ignores witnesses&computes §1 test w/ M_data=M in O((M+2)^4) trans.,eventu.fitting prefix&clock.
+Program two verifies B_M of transfer.md §4 on data (len param M).Use diag. §§1–2 below w/ n=floor( M/2),k=floor( M^{1/200}).Reject for M<4 or k<2&on format or size errors.Check witness bound
+W_B(M)=(1+(M+2)^100)(M+2)^300<= W(N).
+Diag. §1 implements Q_k by bdd.trans.,squarings&endpt&parity eliminations,meeting transfer §1 by its §5.Use §4 verifier there on all recs..Fix one;L is indep.of it.
+### Fitting fixed clock
+Let P=M+2.Check lens before using them (scan <=(W_B(M)+1) witness bits plus endmarkers).Use O(log P)-bit counters.At active lens both field searches in transfer.md need <=P^80 candidates&as many trial divisors per candidate,with bit-poly.arithmetic in log P.The indexed gate loops of diag. §1 below,incl.table conversion,fit O(P^20) ops by enumeration of coords.,states,bit tests&gate pairs.The final algorithm has its own P^100 clock w/ supplied replies.
+As counted in transfer.md §4 there are O(P^102) field-value certifications incl.preliminary lists,each w/ <=4P trials of <=P^160 bit slots.Per slot enumerate <=P^3 sample occs.at active lens,compute addrs.(each design uses <=P coords.among O(P^2) seed cells),match preliminary labels by list scans&test at most one supplied M^2-bit prog.on occs..Even w/ full P^3 list scans,O(P^4) pointer compars.by gate scans per prog.evaluation&ord.coeff.loops for poly.and hash evaluations,O(P^30) ops per slot suffice.Sum contributions w/o listing competing polynomials.Thus O(P^1000) indexed ops&words suffice incl.generation,all scans,trailing bits&rejection paths.Check malformed sizes before looping.
+Compile by fixed-width bin.tracks w/ pos.marks&addressed work list.Scanning to bring bits to scratch space takes at most quadratic time per op in O(P^1000 log P) symbols.Hence O(P^3100) trans.incl.input scans fit T(N) eventu..Honest accept.streams work;malformed or overlong streams cannot give spurious acceptances.This implements exact B_M.
+## The all-len implication
+If (T) fails infinitely often,take those lens w/ s=C_{B_2}(L_N)<= cN sqrt(log_2 N).Pin prog.one&spare bits (at most one extra gate,transfer.md §4).This single topology for all controls gives graphs of walks.md.Apply compression.md on large enough such graph after fixing compar.and packing consts.Then diag.(1) below gives C_{B_2}(H_M)>n^(1+nu) eventu.for fixed nu>0.
+But pinning prog.two gives C_{B_2}(B_M)<= s+1<=floor( M^{3/2}) eventu.,hence by transfer.md (1),C_{B_2}(H_M)<= s+2=o(n^(1+nu)) since n~ N/2.This contrad.proves (T),so C_{B_2}(L_N)/N->inf.
+Decimals are exact.See certify for fin.ineqs.;its two input phases (entropy:rate ineqs.;geometry:§7 margins,Z sums of lens 18,19) must both pass.The geometry phase also recomputes drift,b_i&Kraft sum over unstored lens&asserts bounds entropy phase uses (drift>=20.1460495253,b_i<=ir,Kraft<=le constants in certify);entropy phase adds singles j>=16 term.
+## Powers&fin.rat.branches
+Assume no compar.family.Use walks.md §§5–6 in orig.units.For dyadic s>=2 sample s/2 indep.adj.blocks of D.Let Q_s symmetrize D^{s/2};project Q_s by start w/ unif.frames&forgetting term.frames to obtain D_s.For eligible x^0 of §5,at fixed s as order grows we claim
+L E_{D_s}(x^0)>=4sgamma G-o(1);G=tkappa g.(A1)
+### A sampling bound
+Per block draw n,m~pi indep.Sum adj.pair rule (with deletion)&foll.alternative,normalizing after len avg..Sample overlap class of §6;at pos.new radius j use T_j (T^s_j if j>=16) w/ weight xi_nm+a_n a_m(z+hsigma+F)/rho^2;at zero use weight zero.This gives D after multiplying by t.
+Rel.to unif.labeled paths of these lens,resp.dens.before normalization are at most eight (color weights <=3(a+.07) or one,four poss.sign pairs) and,given class,2(chi+3b_*) by a_n<=1,z+hsigma+F<3h&orient..From every frame unif.choices project to mixtures of orig.color words indep.of init.vert.and first frame (§6).Each block uses <=2(n+m+2) orig.steps since j<= n+m.Thus for any event Ac of input lens §5 fixed-word estimate bounds contribution on copies by
+C_sE_0[B_s^2{1}_Ac] E_1(x^0);C_s=[t(8+2(chi+3b_*))]^{s/2}.
+Here B_s=2 sum_{l=1}^s(n_l+1) has fin.second moment by geometric decay under indep.sampling (subscript zero).Event prob.is <=C_s Pr_0(Ac).
+### Doubling
+In partic.E_{Q_s}(y)=o(1) for every y within o(1)
+in root mean square of copied x^0,by preceding bound
+on copies&double stochasticity.We prove (A1) at level
+of Q_s on every such y.For s=2 this is walks.md (26)
+after reverting to orig.units.To double take
+A=D^{s/2},B=(D^top)^{s/2}.At each row,indep.draws
+from A,B on y have mean sq.dist.at least twice
+the var.of their equal mixture.Test var.
+ineq.of first law at draw of second&then test
+the mixture at first barycen..Write m for midpt.
+list betw.y&row barycenters of Q_s on y.
+By walks.md (19)&var.ineq.,
+E_{Q_2s}(y)=E_{A^top B}(y)>=2E_i v((Q_s)_i y)
+>=2E_{Q_s}(m);\|m-y\|_2^2<= E_{Q_s}(y)/4 .
+The induction hypothesis applies to m,proving bound for
+the next power.On copies lifted energy is exact projected
+one,giving (A1).
+### Finite branches
+For fixed s choose int.cutoff C so that
+theta_s=Pr(B_s<= C)>1-1/s;
+C_sE_0[B_s^2{1}_{{B_s>C}}]<=1 .
+Use normalized prob.at left.Both bounds follow by sampling as above.Condition on B_s<= C;t^{s/2} cancels&all len,class&label weights are rat..Grouping by descr.Z_s below gives fin.rat.branches indep.of graph.Symmetrize&project to D'_s.The tail bound gives
+E_{D_s}(x^0)<=theta_s E_{D'_s}(x^0)+E_1(x^0)<= E_{D'_s}(x^0)+E_1(x^0).
+Each branch (Z_s&fair dir.) projects perm.or inv.,doubly stoch.with row support at most fixed frame count F,transposing by reversing dir.(unif.fibers).Binary entropy satis.theta_sH(Z_s| B_s<= C)<=H(Z_s) by concavity.
+Apply walks.md (21) to (D'_s+K_1)/2,treating sym.K_1
+as one branch of row support at most three.The branch cost is at most
+1+1/2 log_2 3+1/2(1+log_2 F+H(Z_s)/theta_s).
+The normalized lists have E_1=O(1/L),hence are eligible.
+Combining (A1) w/ (21)&taking graph order to infinity at this
+fixed s gives
+sgamma G<=3+log_2(3F)+H(Z_s)/theta_s.(A2)
+## Encoding prod.
+### Weights on messages
+For countable probs.a_i&weights b_i>=0 summing to at most one,
+H(a)=sum_{a_i>0}a_i log_2(1/a_i)<=sum_{a_i>0}a_i log_2(1/b_i).
+For fin.right side sum a_i ln(b_i/a_i)<= b_i-a_i on incr.fin.parts of support;both costs converge monotonically.Fns.cannot increase entropy as each message maps to outcome of at least its mass.Prefix codes of lens d give weights 2^(-d) by disjoint cylinders.
+### Two ways to start run
+Without truncation,take excursions w/ adj.signs,joining at matching colors.Record each run's start color&reduced word (possibly empty).This list determines prod.by walks.md §6.With infinite contin.let R^{(0)},R^{(1)} denote run laws from fresh block or inside mismatch resp.Include start-color masses B_i,1/3 resp.(walks.md §6).Mismatch pres.both exc.marginals by unif.indep.junction colors;given second start color earlier history imposes no further condition on that exc..
+Let Y be directed exc.law incl.init.mass 1/3 per color.On reduced words w/ start colors,sum surv.adj.match weights (incl.t&both exc.probs.)&singles tR_j T_j (T^s_j for j>=16,walks.md §6) to get M.Let * concatenate at equal colors,reducing&summing prods.by new words.Right mult.by A scales by 1-B_i at term.color i (obtained by addition).Then
+R^{(0)}=2tY/3+M A+M*R^{(0)};R^{(1)}=Y A+Y*R^{(0)}. (B1)
+Internal mismatch of mass 2t/3 ends first run.Otherwise,at term.color j next indep.block starts w/ j w/ prob.B_j already included in its row.Since B_j<.335,contin.ends almost surely,with fin.mean len by geometric bound&bdd.cond.mean block lens.
+### Entropy charge
+Per subsequent block,independence gives start probs.(1-B_i)B_i,2t/9 at i in phases zero&one.Put
+W_i=(1-B_i)B_i+2t/9;P_i=((1-B_i)R^{(0)}_i+2t R^{(1)}_i/3)/W_i.
+The resp.cond.laws are R^{(0)}_i/B_i&3R^{(1)}_i:external break imposes no further condition given start color.Finite entropies follow by coding len j w/ j ones then zero,init.sign (fixed at zero len)&j magnitude bits.
+For i!=j a break i->j has mean count per block
+b_ij=B_i B_j+t/9
+up to O(1) in total at boundary.External breaks use indep.blocks.Internal mismatches have unif.junction colors before mismatch test.Row sums are W_i.Use trans.weights Q_ij=b_ij/W_i.Send count minus one in log_2 s bits,first color in two bits,then words using P_i at their start color i except for last,which uses above elementary code.Use Q from each terminal color to next start.Weights sum to at most one by successive decoding.
 
-This applies the cited LY-full, BK-preprint and Shoup-preprint results; it claims no new theorem. Source versions, locators and hashes are listed below.
+At potential starts charge complete words in infinite ext.,w/o conditioning on run count.Expected word cost is at most (s/2)sum W_i H(P_i)+O(1).First start has bdd.cost as mixture dominates its law up to a constant.Last partial word costs O(1) in mean since inclusion from l blocks back requires l further matches of prob. <=.335 each,so sum .335^l times mean block length.
 
-## Fixed total family
+Put h=sum W_i(1+H(P_i))/2.By certify,B_i are in (.332668072,.332668073),(.334379676,.334379677),(.332952250,.332952251) resp.,1.0179<t<1.018,so .448<W_i<.449&.499<Q_ij<.501.Ignoring O(1) end costs,the saving per s from Q versus one bit is
+sum_i W_i(1-H(Q_i))/2 >= sum_i B_i^2(B_j-B_k)^2/(4 W_i ln 2)>4499e-10
+by -H_2'' >=4/ln 2.Here j,k are other colors,4ln 2<2.7726,W_i at upper endpts,|B_j-B_k|>(1427425,284177,1711603)e-9 resp.;cert.sum.
 
-Set f_0(empty)=0. For n>=1, let k be the least prime strictly above 2*n^(3/5),
-r=ceil(n/k), t=ceil(sqrt(r)). Fix once a deterministic procedure from Section 3
-realizing Shoup-preprint Theorem 3.2, with deterministic choices fixed by that procedure,
-to produce a monic irreducible q_k over F_2 of degree k. Let K=F_2[Z]/(q_k), with
-polynomial basis 1,Z,...,Z^(k-1). This fixes a single language, not per-length advice.
-
-Append r*k-n zeros to x and split it into r blocks. Interpret each block in K with
-its first bit the constant coefficient; this is an injective F_2-linear map phi.
-Let pi take the constant coefficient, so pi is linear and pi(1)=1. For 1<=i<=r put
-y_i=phi_i(x)^(2^(i+1)-1). Define f_n(x)=pi(Sym_r^t(y_1,...,y_r)), where Sym_r^t
-sums the products indexed by t-element subsets. This uses the precise ascending
-powers in BK-preprint Theorem 2.2, equation (4).
-
-## Uniform P and NP membership
-
-One deterministic algorithm computes this function at all lengths. Find k by scanning
-and primality trial division, using q^5>32*n^3 for the strict threshold. Bertrand's
-bound makes k=O(n^(3/5)), so this scan is polynomial in actual input length n.
-Shoup's unconditional fixed-prime procedure is polynomial in k. Binary powering uses
-only O(i+1) field multiplications for each exponent, whose bit length is i+1.
-Field operations in the polynomial basis have polynomial bit cost.
-
-Compute the symmetric polynomial without characteristic-two division: start E_0=1
-and E_j=0 for 1<=j<=t; after reading y_i update E_j=E_j+y_i*E_(j-1) in descending
-j from min(i,t) to 1. Splitting subsets by inclusion of i proves the recurrence;
-it takes O(r*t) field operations. Output pi(E_t). Thus one polynomial-time evaluator
-A computes the total family. Use V(x,w)=1 iff w is empty and A(x)=1, with witness
-bound zero. Both directions are immediate, establishing L in P, hence NP. The
-witness is not an input to the target circuits.
-
-## Every integer length and the lower bound
-
-BK-preprint Theorem 2.2 applies to arbitrary integer input length via the injective
-map, not a divisibility assumption or a sparse subsequence. With p=2 and the above
-k,r,t,phi,pi and powers, it is nonconstant on all affine subspaces of dimension
-strictly greater than 6*n^(4/5). Set d(n)=floor(6*n^(4/5))+1. Eventually 1<=d(n)<=n
-and d(n)/n<=6*n^(-1/5)+1/n tends to zero. Zero padding is inside the theorem's
-injection; the circuit bound remains measured against n input bits.
-
-Apply LY-full Theorem 1.1 to obtain C_B2(f_n)>=(31/10)*n-o(n). The P evaluator
-establishes eligibility and places no uniformity restriction on circuits. The full
-B2 model includes all 16 binary truth tables, unbounded sharing and depth, one
-output and all input assignments; inputs/wires are not gates. The source allows
-constant nodes during substitutions and handles repeated pins and unary effects by
-normalization. Output cases must be covered; no free extra computational basis is
-assumed. Sources: LY-full Sections 1.1, 2.1, 2.4 footnotes 3–4 and Section 3.3.
-
-## Conservative remainder, with source discrepancy retained
-
-LY-full Corollary 3.8 bounds potential by n/2+5*d/2, while its Theorem 3.9 displays
-n/2+d in a finite expression. The finite expressions differ. The following direct derivation uses the larger
-loss from Corollary 3.8, together with Definition 3.6 and Theorem 4.1:
-
-    delta*(n-2*d-2) <= mu <= |C|+alpha_I*n+alpha_phi*(n/2+5*d/2).
-
-At alpha_I=48/5, alpha_Q=9/5, alpha_phi=1/5 and delta=64/5 this gives
-
-    |C| >= (31/10)*n-(261/10)*d-128/5.
-
-The loss is o(n) for the specified d. This does not re-prove the paper's long case
-analysis. The seed coefficient is exactly 31/10; no stronger remainder is asserted.
-
-## Exact arithmetic and the unchanged LP
-
-The six terms bounding delta-alpha_I in LY-full Theorem 4.1 are
-
-    alpha_I/3, 2-2*phi+Q, 4-4*phi, 3+phi, 5-Q, (5-2*phi+Q)/2.
-
-At the published point they are 16/5,17/5,16/5,16/5,16/5,16/5. The admissibility
-conditions include 0<=Q<=alpha_I and 0<=phi<=1/2. The coefficient is
-c=delta-alpha_I-phi/2=31/10. The declared optional checker inputs verify this arithmetic using exact fractions.
-
-Writing u=delta-alpha_I, combine u<=3+phi, u<=5-Q and
-u<=(5-2*phi+Q)/2 with weights 7/10,1/10,1/5. They sum to
-u<=31/10+phi/2, hence c<=31/10 for this unchanged LP. The feasible point attains
-it. Retuning this LP alone cannot advance the record; the certificate is not a
-barrier to another proof. Passing the LP checker certifies only these arithmetic
-claims, not the full circuit theorem, NP construction or exhaustive case analysis.
-
-## Sources
-
-- LY-full: ECCC TR21-023, front-page date 2021-02-20; Theorem 1.1 p.2; Sections 1.1,2.1,2.4; Definition 3.6, Corollary 3.8 pp.14–15; Theorem 4.1 pp.18–19; https://eccc.weizmann.ac.il/report/2021/023/download/; SHA256 4530cbaf38f0f9a09704e94f7d1f57109895b71b92d0752a285e07d1109a4062
-- BK-preprint: Author preprint 2010-03-12; Theorem 2.2, equation (4), printed pp.6–7 (PDF pp.7–8); https://sites.math.rutgers.edu/~sk1233/affine-disperser.pdf; SHA256 922c9a7d3ed8a5b1ceb07056d9a515043cc7e029d12a9529934d7b60a4d9cfbf
-- Shoup-preprint: Author preprint 1989-01-31; Section 3, Theorem 3.2, printed p.3 and fixed-prime consequence; https://www.shoup.net/papers/detirred.pdf; SHA256 00590fb8f0717338530b067626428781991edb840fb74c37cf846f07f50e0644
+Scan left to right,keeping first&last.Delete an interior empty word if next start differs from last ret.terminal.This pres.perm.by §6 of walks.md&keeps all trans.legal.Let Z_s throughout denote ret.description,using above code.Each deletion saves word cost plus >=log_2(.499/.501^2)>.991 trans.bits,also for consec.deletions.Given history thru empty ending at i and break type,next color j!=i has law B_j/(1-B_i) externally or 1/2 internally by independence.Previous choices saw at most current start.Hence deletion prob.at color i is >=q_i=1-max_{j!=i}B_j/(1-B_i)>(.4989,.4997,.4987) (certify).Count on infinite contin.for starts in sampled blocks,losing at most first&last opportunities.For p_i=P_i(empty),certify gives p_0>=952e-10,p_1>=342e-12,p_2>=2414e-10 (bg lower masses),all <.2 by ret.nonempty mass;-log_2 of these bounds >(23.32,31.44,21.98).As x(.991-log_2 x) increases there,additional saving per s up to O(1/s) is at least
+C_1=sum_i q_iW_i p_i(.991-log_2 p_i)/2.
+To avoid conditioning on final cut,charge bdd.deletion credits at all colors on infinite ext.,then remove at most two boundary credits.Next,after ret.interior empty word at i,ret.predecessor ending at t,code next start t at weight 1-2^-12,other 2^-12 (count known).Ret.needs orig.next start t,so other needs next orig.word empty.Always t!=i (prev.ret.:legal;deleted:its next start i!=t),so ret.prob.>=min_{j!=i}B_j/(1-B_i)>q_i.Vs Q (C_1:old code) each ret.empty saves >=.9971-.0004 bits,i.e.C_2=sum_i q_iW_ip_i .9967/2,less 12 bits per empty pair:rate <sum_iW_ip_i/2*2.03max p<4.7e-11,as p_j<=1-(1-e_t)tq_j<58e-7 (tq:cert.nonempty lower mass)&cond.laws R^{(0)}_j/B_j,3R^{(1)}_j are <=W_j/min((1-B_j)B_j,2t/9)<2.03 times P_j.Finally recode Z_s words at color i by P_i w/ empty weight halved,renormalized (true p_i):nonempty words (rate W_i(1-p_i)/2) save log_2(1/(1-p_i/2))>=.72134p_i,.72134(1-p_i)>.7213,each ret.empty costs <=1 more bit at rate <=(1-q_i)W_ip_i/2,so C_3=sum_i W_ip_i(q_i-.2787)/2.cert.:C_1+C_2+C_3>9338e-10 pre-loss.Thus H(Z_s)<=(h-1.3831e-6)s+O(log s),as 4499e-10+9338e-10-5.7e-10>1.3831e-6.(B2)
+### Word repr.
+Use sentinel-prefixed incr.bits,first sign separ.(empty at sign bit zero).At equal signs match suffix against reversed prefix:unlike bits cancel;first equal bits (least set bit of masked complemented XOR) merge to their complement.Advance surv.suffix signs by deleted prefix len.Otherwise concatenate (walks.md §6).
+### Excess via two pending turns
+Retained M,Y components (orig.totals <=15,also,for non-special matched pairs of totals 16..19 w/ arms<=15,which D does not reorient (walks.md §6),the exact D-mass of each adj.word whose actual first sign is its prescribed sign,by same routine;singles thru 15) aggregated by start/term.colors,len,first sign,first/last two magnitude bits,upper masses (coeff.intvl.below).Pending state u is last <=2 letters of reduced suffix (13:empty,one,two alternating).Appending ret.component word C,reduce pending+C:boundary cascade runs thru at most two pending letters;middle letters never merge:cascade from boundary consumes alternating letters in order&stops at first unlike/equal-bit merge,so cannot expose a middle letter before first two bits decide.Thus first/last two bits determine charge d=|reduce(pending+C)|-|u'|&new pending u' (last <=2 letters).For 0<=q<=19,G_0(i,u,q) bounds mean rem.phase-zero excess:ret.M at term.color j contributes (d-q)_+ plus,with stopping factor A_j=1-B_j (upper endpt),flushed excess (|u'|-(q-d)_+)_+,o/w continues G_0(j,u',(q-d)_+);terminating 2tY/3 charged (d+|u'|-q)_+ w/o contin.;empty components keep u,flush |u| on stopping (special-pair empty mass discarded in walks.md Omega accounting;non-special empty only at n=m=8,9 (N=16,18):that mass is entered here&also stays in omitted remainder below).Omitted orig.len 16<=N<=60 (matched/singles phase zero,Y either phase) charged upper masses,pending reset to empty,maximising contin.over colors,at d=L+|u| w/ L>=adj.len:for non-special matched pairs,arms<=15,16<=N<=19 (their prescribed-sign part is ret.M words above:its lower mass is removed from gross N charge&not re-added,as M upper masses dominate it;the other-sign part's lower mass is removed&re-added at its adj.len),the lower mass at each adj.len L=|reduce(C)|<=15 is t_lo pi_lo(n)pi_lo(m)(a-chi)/(3*2^N)(1-1e-12) times count of arm-word pairs reducing to len L (walks.md §6 merge rule,same routine as ret.M);certify takes it from ret.run,which uses one constant weight qk per (n,m)&one array per total N:lower=min over pairs of N of (lower coeff/qk),times fsum(cells at L)*(1-e_f-1e-14),e_f from walks.md float round.(a lower bound there);the rest of upper mass (opposite ends,L=0,L>15) stays at L=N;other omitted words use L=N;len>60 tail <1e-24 by geometric pi,R_j bounds,inside pads.Domination:split sequence at omitted resets.Inside a segment,accounted word A_t (committed+pending) has reduce(A_t)=reduce(segment components) by associativity,so actual |reduce(X+Y_t)|<=|X|+|A_t|<=accounted total;an omitted step raises accounted total by its charged L and actual by <=|reduce(C)| (subadditivity;adj.len<=orig.len N);captured masses are lower bds.at exact len&rest sits at N>=every adj.len,so for all x accounted mass w/ L>=x dominates true mass w/ adj.len>=x,and step couples w/ charged L>=|reduce(C)| pathwise.Thus accounted final len>=actual pathwise&threshold splitting bounds excess.For each q,39 equations in (i,u) w/ q'=q are solved as linear system (row sums checked <0.5;at q=0 omitted contin.is entered in matrix over all colors,an upper bound as G>=0),the float solve only proposes x;certify raises each float T_ab,h_a by rel. 1e-10 (float sums of <=nT nonneg.terms of <=8 rounded ops,(nT+8)2^(-53)<1e-11 asserted),checks rowsum<1/2,computes r=h+Tx-x exactly in rationals&uses x+max(r)_+/(1-rowsum) rounded up,an upper bound on minimal solution sum_kT^kh>=G by monotonicity;then rel. 1e-9 pad;smaller q' already bdd..Phase one G_1 is same charge for one Y component followed by phase zero.Mixing phases by (1-B_i),2t/3 over W_i (outward endpts) at q=15,16,18,19 gives upper bds.e_i(q) on E_{P_i}[(|w|-q)_+].
+### Signed charges
+Use walks.md §7 notation.Score turn i-> j by its sign times D_j-D_i,D=(0,7,11).Sum phi after block adjustment;equal-sign sums telescope so reductions preserve it.Write Phi for mass-weighted sum (absolutely convergent by fin.mean len).Then
+sum_i W_iE_{P_i}phi=Phi(M)+4tPhi(Y)/3>=drift.
+Set s_i=Phi(R^{(0)}_i).By term.marginals in (B1)&complementary stopping probs.,
+sum s_i=2tPhi(Y)/3+Phi(M)+sum(B_i-2t/9)s_i&Phi(R^{(1)})=Phi(Y)+sum s_i/3;substitute in W_i P_i.
+Retained M word masses carry rel.coeff.intvl.delta<4.3e-9 (t,R_j intvls.,float pads;word-mass round.in walks.md §7 Float round.);Phi(M) (M words of pair totals<=15&singles) is fsum-summed w/ lower endpt where phi>0,upper where phi<0.For Y,S_n is exact mean prescr.-sign score at len n<=16,checked >0 exact in certify,summed w/ lower pi_n;longer Y excursions have zero mean.Matched pairs of total above 15 (whether omitted or ret.) contribute mean phi>=arm means S_n+S_m (n,m<=16) times lower bound on matched coeff.t(a-xi-f),with f bdd.by special-pair maximum;all other omitted terms are dropped.Singles of len j=16..30 add tR_jE|psi_j| at lower endpts (R_j^- clamped at 0;E|psi_j| by integer DP counts in certify);longer ones nonneg.,dropped.Pairs w/ an arm>16 (reoriented by psi,walks.md §6) have phi=|X+Y|,arm scores X,Y,long fair first sign indep.(weight 3(a-chi)),so E phi=E max(|X|,|Y|)=avg_d sum_{u>=0}(1-F^d_nF^d_m)(u),F^d_j CDF of int.|psi_j| at junction color d (arms indep.given d;rev.symm.);over counted S_n<=E|psi_n|:certify adds 2t(a-chi)pi_npi_m(E max(|X|,|Y|)-E|psi_n|) (lower endpts),n<=16<m<=30.This gives drift>=20.
+Put f(l)=26(l-15)_+ +2(l-16)_+ +7(l-19)_+. By nonnegative linearity E_{P_i}f(|w|)/16 <= b_i=(26e_i(15)+2e_i(16)+7e_i(19))/16 (ir[i] in certify).Set K=580/16,v=phi-f(|w|),b_w=2^{(v-580)/16},u_w=max(phat_w,b_w),Z_i=sum_w u_w,d_i=1-sum_w phat_w.Then c_w=log_2(1/u_w)+v/16<=K. Using weights u_w/Z_i&charging residual mass at K gives H(P_i)<=log_2 Z_i+sum_w phat_w c_w+K d_i-E_{P_i}phi/16+b_i.With drift bound,
+2h<=sum_i W_i(1+sum_w phat_w c_w+580d_i/16+b_i+log_2 Z_i)-drift/16.
+Upper log prices (walks.md §7);upper W_i,ku>0 checked in certify.
+In certify,sum_w b_w per start color bdd.by DP over len (to 90)/score phi,both first signs,alternating signs,plus tail from len 91 (at length l>=91 use 2^(l+1) words&|phi|<=11l.The bound has ratio 2^{1+(11-35)/16}<3/4,so four times its first term suffices).Z_i=that bound+ret.excess sum_w(phat_w-b_w)_+;ents<1e-14 dropped,mass added back as upper bound on excess&charge sum phat_wc_w (-log_2(5e-14)+max(v)/16>K at each stored len,|phi|<=11L).fsum;log/pow intvl.upper endpts (walks.md §7).Z_i-1<6e-6 checked (Z_i may be <1). eps_h (gamma_1000 x measured magnitudes,widths;walks.md §7) asserted <1e-7;h_hi=h+eps_h before coding savings.
+### Completing compar.
+By walks.md §7 compl.-run rate in (B2)&(A1) gain satisfy
+h_hi-1.3831e-6<=3.4801971219-1.3831e-6<gamma*3.877185124512<=gamma G,gamma=962313/1072085.
+Divide (A2) by s and let dyadic s tend to infinity.Since
+theta_s>1-1/s&F is fixed,(B2) implies gamma G<=h-1.3831e-6,
+a contrad..
+## The diag.comput.
+Section&equation numbers restart.
+Use M for len passed to transfer.md,n=floor( M/2),and k=floor( M^{1/200}).This file specifies algorithm H_M on n bits before any choices of graphs,blocks or circuits.It also proves that,if graphs of walks.md exist,some nu>0 satis.
+C_{B_2}(H_M)>n^(1+nu) (1)
+for every large enough M.The value of nu has no role in verifier.
+## 1.The private Boolean query
+Let Q_k be foll.fixed language of k-bit words.Return zero when k<2.Use big-endian unsigned ints.,and put l=ceil( log_2(k+2)).Read three l-bit fields for nonhalting state count 1<= v<= k,a data len d<= k,and assign.len h<= k.Next read determ.trans.table defined below,d bits of data,and require remainder to be zero.Reject truncation or malformed encodings.
+Use tapes,alphabets,init.config.,trans.ents,ordering,inds.and boundary conventions of V above,with d data bits,h assign.bits y,k work cells&l bits per next state.Thus table uses 48v(8+l) bits.Return parity of assignments accept.within 2^k trans.(errors contribute zero).Enumeration w/ bin.counters&a k+1-bit clock takes O(k^2) space,but NP verifier uses tables instead.
+Use Boolean coords.for word,k bits for y (require trailing k-h zero),and three O(k)-bit config.arrays.Encode heads one-hot on k+2,k+2,k poss.resp.,using only legal poss.;take two bits per work cell&l state bits.Test eq.or one valid trans.betw.legal endpts (halting states have only eq.).For parse,pad.,trans.,init.and acceptance circuits scan k poss.state rows testing only those below v,treating out-of-word bits as zero w/ sep.size checks.Enumerate v to locate data.Check ranges&head uniqueness (disjunction&pair exclusions),select scanned symbols by head bits&instr.by code equalities,and check all new poss.,cells&state.Even sep.word scans per offset&coord.with ripple compars.and additions give poly.generation&O(k^4) gates.
+Square relation k times using shared interm.array&OR-elimination of its bits as in transfer.md §5.Check spec.init.and accept.configurations&eliminate endpts by OR.Include parse&pad.tests,then eliminate k bits of y one by one by XOR of restr.to zero&one.The halting&eq.conventions make this exact bdd.reachability test on each padded assign..OR only tests existence,so waiting at interm.verts.creates no multiplicity.The pad.gives precisely one word per h-bit assign..Convert these Boolean table ops to field rules by disjoint copies&coord.merges of transfer.md §5.There are b=O(k) field coords.and J=O(k^5) stages,within size bds.of that file.The last table at query word&all rem.coords.zero gives Boolean answer.Use coord.of const.poly-basis monomial for that bit.
+Fix one unif.impl.indep.of lower-bound params.(incr.inds.,left folds from neutral consts.and elimination in coord.order suffice).
+## 2.A proc.and determ.trace test
+Return zero if n<64.Put w=64ceil( log_2(n+2)).A word consists of w bits in big-endian order.The n-bit arg.starts w/ four words R,A,u,i.Require R,A,u to be powers of two <=n,u>=16,A<= u/16,and 0<= i<R.Next come A words of descr.,followed by trace fields below&zero pad..Reject malformed fields&lens that do not fit.The intended interpretation is proc.i of R.Across processors,proc.i's descr.words occupy inds.i+Rj,0<= j<A,of common RA-word descr.Dc.A single proc.knows only its own fragment.
+### Machine checked by trace
+All 16 word registers&word prog.counter start at zero,with phase zero,an empty buffer&pad.flag zero.Instructions are five words (op,x,y,z,b),with x,y,z<16.Use consec.opcodes start at zero in this order.
+* Load immediate b,copy register y,add,subtract,AND,XOR,left shift,right shift,unsigned less than.The last seven ops use registers y,z in order.Results go to register x.Arithmetic wraps modulo 2^w,shifts fill w/ zero&shifts by >=w return zero.A compar.returns bit.
+* Load descr.,load work,store work,store output.Addr.by contents of register y,with data in register x.Loads write x and stores read it.Only bit values are allowed in output area.
+* Jump if register x is zero to word b,bin.choice writing chosen bit to x,accept,reject.
+Ignore unused operands.Unless halting or taking jump,advance by five words.Reject prog.-counter overflow,unaligned fetches,out-of-region accesses,invalid opcodes&rejecting halts.Fetch all five words from descr.start at counter in five consec.microsteps.Execute in sixth microstep,with at most one memory access.The four disjoint addr.regions,numbered in order,are descr.,work,output&dummy.Work has all w-bit addrs..The other sizes are RA,Ru/16,1,resp.for descr.,output&dummy.All are initially zero.The descr.can be written only during init..Dummy accesses are reads of zero at addr.zero.
+Let U=Ru&L=log_2 U.There are U rows numbered 0,...,U-1.Each has single probe.
+1.Rows 0,...,RA-1 write descr.at their row inds..
+2.Rows RA,...,U-U/16-1 perform machine microsteps.The first has init.state.Require accept.halt within this intvl.and thereafter use only canonical pad.rows.Nonprobing steps&pad.use dummy accesses.
+3.The last U/16 rows in order read all output cells start at zero.
+### Row checks
+A probe tuple is five words giving region,addr.,chron.row num.,write flag,and value.Each row vector uses V=31+5L(L+1)/2 words.Its fields in order are 16 pre-step registers,counter,phase from 0 to 5,five-word instr.buffer,pad.flag,choice bit,orig.probe tuple,one probe tuple after every sorting layer,and current-memory-value word for sorted row.Initialize all inactive fields to zero&check this convention.In partic.buffer contains only words already fetched in current instr.and clears on completing it.The choice bit is zero except at execution of choice instr..Simulation pad.has pad.flag one&no live machine state.The init.and readout rows have no machine fields,incl.zero pad.flag.
+At every orig.probe require row num.to equal chron.index.Require write,pad.and choice flags to be bits.Check each row's probe&chron.trans.,incl.next pre-step state,using returned read value from its probe.The end of simulation intvl.must be pad.or accept.trans..Check init.data against corr.local descr.words.To check memory globally,sort orig.probes by first three words lexicographically.Check both outputs of every compare-exchange via supplied tuples.For final sorted seq.,preceding current value at new region-addr.is zero,and o/w is that of preceding row.A read must return it&leave it unch..A write sets new current value to written value.These tests use adjacent rows&chron.row numbers in sorted keys are unique.
+The sorting network doubles span from 2 thru U.For span s use strides s/2,s/4,...,1,comparing row to row obtained by XOR w/ stride.Keep smaller tuple at smaller row if bit of value s in row num.is zero,and rev.o/w.To verify sorting,threshold keys at any cut.Compare-exchanges commute w/ thresholding.At start of span,two halves are sorted in opp.dirs.by induction.Their bin.concatenation has its ones in cyclic intvl..Comparing antipodal poss.,half of minima is all zero if at most half bits are ones,and o/w half of maxima is all one.The other half still has cyclic intvl.of ones,by projecting shorter intvl.of ones or zeroes to half-sized cycle.Induction on rem.strides sorts both halves&hence span in prescr.dir..This proves sort on every threshold&thus on orig.keys.It uses L(L+1)/2 layers.
+### Pairing rows
+Processor i checks its rows i+Rj,0<= j<u.Use dist.nonz.XOR masks consisting of L one-bit masks&L suffixes of ones.There are 2L-1 since they intersect just at 1.This covers each compar.and XOR betw.any two consec.rows.For each local row in order allocate two local copies of its whole vector,then send&receive vector for every mask in incr.order.Check eq.of both local copies&all sends.Use receives as necessary neighboring vectors when doing checks above.A receive not needed for check can be ignored.The local trace thus uses exact 4LuVw bits.The last output reads at this proc.yield u/16 bits in order,corr.to output addrs.i+Rj for 0<= j<u/16.
+For proof below,pair two local copies bitwise.For mask s pair send from row i+Rj w/ corr.receive at proc.and local row
+i{\rm xor}(s mod R);
+j{\rm xor}floor( s/R).
+All trace bits are paired exact once.Each pair is betw.dist.local slot types,joined across processors by fixed XOR indep.of proc.num..This holds for chron.carries too,since all masks always have slots.Any needed slot&its mate can be indexed in log^{O(1)}n bit ops.Pairing is used only in proof.The fn.on indiv.arg.does local checks on fields it is given.
+### Jobs&correctness
+In u/16 output bits of this proc.parse seq.of jobs.Each starts w/ one bit,then a w-bit len&that many bits.A zero in place of start marker means entire rem.suffix must be zero.Empty lists&exact end of field are valid.Reject truncation or len exceeding k.Pad each job on right w/ zero bits to len k here,and require Q_k=1 on each padded word.Return one if&only if all checks pass.This is H_M.It has fixed poly.running time w/ table replies,even if each access to word is full rescan.For example take R_time(M)=(M+2)^100 in transfer.md for final algorithm,using direct loops on poss.,rows,layers,masks&word bits,with rejecting timeout.Each dimension is <=O((M+2)^2),each row has O(log^2(M+2)) words,and indexed reads can use linear scans.There are <=n calls,each writing <=O(M) bits of addr.at active lens.School arithmetic&these loops take less than this clock eventu..
+For fixed compatible headers&descr.fragments,summing over pairs means using one bit variable per pair.Before job checks,a successful global assign.is exact accept.public machine path w/ its unique trace.Pairs&eq.tests force all copies of every row,incl.unused receives.The sort is determ.on probe keys.The sorted recursion forces every read to see precisely last preceding write or zero.Induction in time hence forces genuine comput.given just its actual choice bits.The forced pad.prevents multips.on halts.Conversely every path meeting clock&accept.fills all row data,current values,messages&o/w unused fields uniquely.A malformed list of jobs gives path weight zero.For well-formed list,job checks make its weight over F_2 prod.of stated query bits,incl.empty prod.one.
+## 3.Closing hypothetical circ.
+Assume hypothesis for (1).Fix params.b_0,C_2&all fin.maps from compression.md.Choose foll.aux.numbers,used only to construct special descr.for contrad.:
+sigma=1/200;beta=sigma/32;
+D_0=max(1,b_0,ceil( log_2 C_2));
+alpha=beta/(1024D_0);nu=alpha/4 .
+At every large enough M,use
+\begin{split}
+t&=ceil(alpha log_2 n);
+B_0=2^{floor(beta log_2 n)};R=B_0 2^{b_0t},\\
+A&=2^{floor((1-beta/2) log_2 n)};
+u=2^{floor((1-alpha/4) log_2 n)}.
+\end{split}
+The letter B_0 here denotes bundle size.These are int.sizes obtainable by compars.of powers.They can equally be supplied in descr..We have
+R=O(n^{beta+beta/1024});C_2^t=O(n^{beta/1024}),
+;A=o(u);u log^{O(1)}n=o(n).
+Hence layout of §2 fits n bits of each proc.,incl.all word factors.
+Suppose one circ.of size s<= n^(1+nu) computes H_M exact.Its topological descr.with both pins of every gate,truth tables&output pointer takes O(n+s) words.Descr.capacity RA=Omega(n^{1+beta/2}) words suffices for this circ.,fixed prog.below&params.,since nu<beta/2.Place fixed instructions at start,data foll.them at known locations,with zero filler.Code can access its own consts.and data by descr.loads.The descr.does not contain results of any queries.
+For any such Dc,fix R input fragments,headers&zero pad.as in §2,leaving exact paired variables.For arg.x_i at proc.i,set
+Z(Dc)=sum_{paired bits}
+prod_{i=0}^(R-1) H_M(x_i)
+;in F_2.(2)
+First substitute supposed circ.at each proc..A gate is its truth relation on three bit args.As in walks.md §1 give every use its own edge via eq.trees,and attach unary accept.pin.Give each input coord.its own site even if unused.A used input is eq.betw.its supplied bit&its signal.An unused input terminates at all-ones unary array,so free assignments still have exact weight in (2).Terminate unused gate outputs same way.Accept direct circ.input by attaching accept.pin to that use.A const.output can be realized by one additional gate.Fixed inputs,incl.pad.,use sep.literal pins.Paired args.are joined betw.their dist.sites.This is 3-valent network on O(n+s) site types per proc..Acyclic evaluation gives one consistent intern.assign.before output test.Thus closed value is exact (2),w/o any claim of additivity of circ.size.
+Combine low log_2 B_0 bits of proc.index into bundle at every site type,leaving b_0t bin.lane coords.An intern.edge has no shift.Every paired edge has fixed XOR by §2,whose low part is perm.within one bundle absorbed at one endpt&whose high part is lane displ..The init.factors are hence repeated truth relations or pins,with poss.perms..Orient each undirected edge in one dir.and add opp.arc at width zero.There are no base loops because every paired edge joins dist.slot types&all intern.edges use dist.site occs..If needed subdivide edge by eq..To pad every vert.to d_0 in both dirs.,add disjoint copy of base w/ all widths zero&all factors one.Join each vert.to its copy by as many opp.zero pairs as its deficit.This pres.value&gives
+P_0=O((n+s)R/B_0);W_0=B_0.
+One prog.can form this network from its descr.w/o visiting Rn indiv.bits.Read circ.using one record per gate&build its lists of uses by linked recs.or prefix counts.There are <=(2s+1) consumers apart from terminations.Use slot formulas of §2 to generate paired edges once per coord.,then instantiate R/B_0 high lanes.Repeated factors&fixed zero bundles have const.-size tags&width or XOR fields.The headers&descr.pins use O(R(A+1)w) varying literal bits in total,obtainable by indexed reads,incl.reads of very prog.words.These values do not change pairing or topology.Inds.for given sizes&arrays need O(log n) bits.
+## 4.A prog.with two branches
+The fixed public prog.starts w/ one bin.choice.One branch accepts w/o writing anything.On other branch it constructs network just described,computes history of t blocks by compression.md §§3–8,guesses every final shared bit once,and writes one private job per term..Reject invalid outer choices.There is one successful public path before job tests for each admitted history&final labeling.In partic.all global layout decisions are determ.fns.of outer tuples.There is no guess of intern.sel.strings except as prescr.shared or local variables.
+A job gives prog.from §1 that tests one local assign.,a flattened term.descr.with req.literal&final-arg.bits,and exact num.h of indep.hidden bits.The latter is computed by summing lens,with one range per variable,w/o writing assign..The fixed fin.tables of block may be built into this prog..Its num.of states is fixed before M grows.In l-bit state encoding it uses O(log(k+2)) bits up to fixed factor.Enumerate fields&masks in same canonical order at both ends of each wire.Local tests are exact those of compression.md §8.The two demand args.of old wire that are locally summed indep.are dist.variables.A shared supply betw.two local roles at one host uses single variable.Repeated uses read same variable.A single work tape suffices,using scans over data tape,assign.and workspace&bin.counters for recs..If fixed num.of tracks are wanted,represent them by consec.fixed-size strings on work tape&scan for their head poss..This changes time by poly.factor&space by const.factor.Hence Q_k gives exact local contr.,provided foll.size checks hold.
+With H as in compression.md §8 we have H=O(log n).The job len before final zero pad.,hidden assign.len&all charged operand widths together are bdd.by
+O(C_2^2t(B_0+1) log^{O(1)}n)
+=O(n^{beta+2beta/1024} log^{O(1)}n)=o(n^2beta).
+Even quadratic space bound in §8 of that file is o(n^4beta),which fits k since 4beta<sigma.The running time of private prog.on one assign.is poly.in n,hence below 2^k eventu..Every needed state count&len field fits.All these bounds are unif.over admitted histories for fixed block.
+Only unpadded job,with its start bit&word len,is written by public comput..One may first scan recs.to determine lens&then emit recs..The total work counting every written bit&every choice is at most
+O((C_2^t P_0+RA+2^(-t)P_0(B_0+1))
+log^{O(1)}n).(3)
+First term covers all topology,history,record&job-header work by compression.md §8.The second pays for all varying literal data,since each old factor has one term.and A>=1.The third pays for final labels,incl.both end copies,by (19) of that file.Internal computations such as repeating fixed template according to width,scanning sel.or checking all bits of bundled gate take place inside private test.The private interpreter can reconstruct all such repetitions from its recs..
+Divide (3) by R.The three new powers,before logarithmic factors,have exponents at most
+1+nu-beta+beta/1024;
+1-beta/2;1+nu-alpha.
+All are strictly below 1-alpha/4.Hence (3) is o(Ru).Pack succ.whole jobs greedily into output blocks of u/16 bits,each block assigned to one proc..Each job has len o(u),so every closed block before last is at least half full.The total num.of blocks used is o(R)+1<= R eventu..Write bit j of block i to addr.i+Rj as in §2.Unwritten bits are zero.In partic.there is no public charge of k bits per job.
+For precision concerning RAM,all steps described use fixed loops,bit ops,bdd.fin.tables,bin.int.ops&indexed reads&writes.Fixed code,incl.any fin.table,can be compiled to fin.many instructions before choosing later len.Any needed extra registers can be stored at fixed work addrs..Int.mult.,compars.on several words,intvl.intersections,shifts,division w/ remainder&int.square-root compars.can be implemented by scans&elementary bin.algorithms in log^{O(1)} n instructions on O(log n)-bit record numbers.The consts.in these bit lens can depend on block.Such data can occupy several words.Addrs.index actual recs.,not values represented by multiword lens.The constr.uses at most (3) times fixed poly.in log n work cells,plus its input&output regions.Consecutive arrays&explicit low-dimensional inds.of compression.md §8 fit w-bit addr.space,since Ru<= n^2,even after any fixed factor&these logarithms.The fixed prog.need not contain n,M or circ.in its instr.stream.These are read as data.This implements stated procedure on instr.set in §2.Even w/ instr.fetches o(Ru) microsteps fit in simulation intvl.of len Ru-RA-Ru/16.These estimates apply on all admitted branches.An error or timeout produces no accept.path.
+## 5.Contradiction at each len
+Install this prog.,hypothesized circ.and params.in single Dc as in §3.This uses same word layout prog.will read in forming literal pins.It only copies literals of its descr.as data.No recursive call to H_M or to circ.for transfer language occurs in prog..
+Evaluate (2) by trace interpretation of §2.The silent branch contributes exact one because its unique trace has all output lists empty.On other branch sum over histories&final labels.For each one prod.of all proc.tests is prod.of local contr.values returned by private queries.By repeated (18) of compression.md this branch contributes exact contr.in §3.By assumed circ.correctness on every n-bit arg.,that contr.is (2) itself.We have proved
+Z(Dc)=1+Z(Dc)
+;in F_2 ,
+which is impossible.This proves (1).The arg.used only existence of sufficiently small circ.at very len being contradicted.Every threshold after fixing fin.block is indep.of which circ.at that len was proposed.
