@@ -1,90 +1,240 @@
-# Published coefficient 31/10: construction and proof
-
-This applies the cited LY-full, BK-preprint and Shoup-preprint results; it claims no new theorem. Source versions, locators and hashes are listed below.
-
-## Fixed total family
-
-Set f_0(empty)=0. For n>=1, let k be the least prime strictly above 2*n^(3/5),
-r=ceil(n/k), t=ceil(sqrt(r)). Fix once a deterministic procedure from Section 3
-realizing Shoup-preprint Theorem 3.2, with deterministic choices fixed by that procedure,
-to produce a monic irreducible q_k over F_2 of degree k. Let K=F_2[Z]/(q_k), with
-polynomial basis 1,Z,...,Z^(k-1). This fixes a single language, not per-length advice.
-
-Append r*k-n zeros to x and split it into r blocks. Interpret each block in K with
-its first bit the constant coefficient; this is an injective F_2-linear map phi.
-Let pi take the constant coefficient, so pi is linear and pi(1)=1. For 1<=i<=r put
-y_i=phi_i(x)^(2^(i+1)-1). Define f_n(x)=pi(Sym_r^t(y_1,...,y_r)), where Sym_r^t
-sums the products indexed by t-element subsets. This uses the precise ascending
-powers in BK-preprint Theorem 2.2, equation (4).
-
-## Uniform P and NP membership
-
-One deterministic algorithm computes this function at all lengths. Find k by scanning
-and primality trial division, using q^5>32*n^3 for the strict threshold. Bertrand's
-bound makes k=O(n^(3/5)), so this scan is polynomial in actual input length n.
-Shoup's unconditional fixed-prime procedure is polynomial in k. Binary powering uses
-only O(i+1) field multiplications for each exponent, whose bit length is i+1.
-Field operations in the polynomial basis have polynomial bit cost.
-
-Compute the symmetric polynomial without characteristic-two division: start E_0=1
-and E_j=0 for 1<=j<=t; after reading y_i update E_j=E_j+y_i*E_(j-1) in descending
-j from min(i,t) to 1. Splitting subsets by inclusion of i proves the recurrence;
-it takes O(r*t) field operations. Output pi(E_t). Thus one polynomial-time evaluator
-A computes the total family. Use V(x,w)=1 iff w is empty and A(x)=1, with witness
-bound zero. Both directions are immediate, establishing L in P, hence NP. The
-witness is not an input to the target circuits.
-
-## Every integer length and the lower bound
-
-BK-preprint Theorem 2.2 applies to arbitrary integer input length via the injective
-map, not a divisibility assumption or a sparse subsequence. With p=2 and the above
-k,r,t,phi,pi and powers, it is nonconstant on all affine subspaces of dimension
-strictly greater than 6*n^(4/5). Set d(n)=floor(6*n^(4/5))+1. Eventually 1<=d(n)<=n
-and d(n)/n<=6*n^(-1/5)+1/n tends to zero. Zero padding is inside the theorem's
-injection; the circuit bound remains measured against n input bits.
-
-Apply LY-full Theorem 1.1 to obtain C_B2(f_n)>=(31/10)*n-o(n). The P evaluator
-establishes eligibility and places no uniformity restriction on circuits. The full
-B2 model includes all 16 binary truth tables, unbounded sharing and depth, one
-output and all input assignments; inputs/wires are not gates. The source allows
-constant nodes during substitutions and handles repeated pins and unary effects by
-normalization. Output cases must be covered; no free extra computational basis is
-assumed. Sources: LY-full Sections 1.1, 2.1, 2.4 footnotes 3–4 and Section 3.3.
-
-## Conservative remainder, with source discrepancy retained
-
-LY-full Corollary 3.8 bounds potential by n/2+5*d/2, while its Theorem 3.9 displays
-n/2+d in a finite expression. The finite expressions differ. The following direct derivation uses the larger
-loss from Corollary 3.8, together with Definition 3.6 and Theorem 4.1:
-
-    delta*(n-2*d-2) <= mu <= |C|+alpha_I*n+alpha_phi*(n/2+5*d/2).
-
-At alpha_I=48/5, alpha_Q=9/5, alpha_phi=1/5 and delta=64/5 this gives
-
-    |C| >= (31/10)*n-(261/10)*d-128/5.
-
-The loss is o(n) for the specified d. This does not re-prove the paper's long case
-analysis. The seed coefficient is exactly 31/10; no stronger remainder is asserted.
-
-## Exact arithmetic and the unchanged LP
-
-The six terms bounding delta-alpha_I in LY-full Theorem 4.1 are
-
-    alpha_I/3, 2-2*phi+Q, 4-4*phi, 3+phi, 5-Q, (5-2*phi+Q)/2.
-
-At the published point they are 16/5,17/5,16/5,16/5,16/5,16/5. The admissibility
-conditions include 0<=Q<=alpha_I and 0<=phi<=1/2. The coefficient is
-c=delta-alpha_I-phi/2=31/10. The declared optional checker inputs verify this arithmetic using exact fractions.
-
-Writing u=delta-alpha_I, combine u<=3+phi, u<=5-Q and
-u<=(5-2*phi+Q)/2 with weights 7/10,1/10,1/5. They sum to
-u<=31/10+phi/2, hence c<=31/10 for this unchanged LP. The feasible point attains
-it. Retuning this LP alone cannot advance the record; the certificate is not a
-barrier to another proof. Passing the LP checker certifies only these arithmetic
-claims, not the full circuit theorem, NP construction or exhaustive case analysis.
-
-## Sources
-
-- LY-full: ECCC TR21-023, front-page date 2021-02-20; Theorem 1.1 p.2; Sections 1.1,2.1,2.4; Definition 3.6, Corollary 3.8 pp.14–15; Theorem 4.1 pp.18–19; https://eccc.weizmann.ac.il/report/2021/023/download/; SHA256 4530cbaf38f0f9a09704e94f7d1f57109895b71b92d0752a285e07d1109a4062
-- BK-preprint: Author preprint 2010-03-12; Theorem 2.2, equation (4), printed pp.6–7 (PDF pp.7–8); https://sites.math.rutgers.edu/~sk1233/affine-disperser.pdf; SHA256 922c9a7d3ed8a5b1ceb07056d9a515043cc7e029d12a9529934d7b60a4d9cfbf
-- Shoup-preprint: Author preprint 1989-01-31; Section 3, Theorem 3.2, printed p.3 and fixed-prime consequence; https://www.shoup.net/papers/detirred.pdf; SHA256 00590fb8f0717338530b067626428781991edb840fb74c37cf846f07f50e0644
+# Full-$B_2$bound,norm-one predicate
+W/ cut cap$c=c_{cap}=119391057628984/1000000000000000$&bias cap$\beta=\beta_{cap}=445685848/1000000000000000$from §A.4,set
+$$
+L=1+\frac{1/2-\beta}c,\zeta=10^{-10},
+s_0=\frac{1497742840}{10^{10}},
+d_0=s_0/3,d=(s_0-\zeta)/3=\frac{1497742839}{30000000000}.
+$$
+**Theorem.** For large int.$N$fixed family below satisfies`bound.json`
+$$
+C_{B_2}(f_N)\ge(L+d)N,L+d=781688977495771962701899/149238822036230000000000.
+$$
+Deterministic nonuniform acyclic circuits:one output,16 binary tables,repeated pins,unrestricted sharing/depth,exact,gates once;inputs/wires free.
+**Attribution.** F/U/q knots:carni-ships on radoslawcz 9202935c(GoJackzi 047f4ad3 upd.),aft. Jbenisek 58b72690,carni-ships 2f9f202d,GoJackzi bce03664,yukonautominer.`flip`$p_A$(§A.4.2):yukonautominer b9d54e91 after Jbenisek ab3e98b1;size-$5,6$closures:GoJackzi.Mesh-$768$soft block-min`flip`,ledger refit,$dd=96$:GoJackzi reclaim28 on iSanae233 99357759.Hybrid Vt`flip`($jj<1024$),$q4$band$i<-1920$,`cy`$n\ge-160$:GoJackzi reclaim29 on reclaim28.Hybrid Vt$jj<1536$,$q4$$i<-2048$,$dd=84$:GoJackzi reclaim30 on reclaim29.Hybrid Vt$jj<2304$,3-tier block-min$q4$$i<-2448$/$q2$$i<-2176$,split$72$:GoJackzi reclaim31 on reclaim30.Full Vt$jj<3072$,4-tier block-min$q8$$i<-2500$/$q4$$i<-2320$/$q2$$i<-2140$,$dd=60$,`cy`$n\ge-192$,split$64$,$W$floor$2^{-28}$,cells$2^{-19}$,$(GAM-2)/E$,$(PI+2)/E$consts:GoJackzi reclaim32 on reclaim31.10-tier staircase$q32/24/16/12/8/6/4/3/2/1$,$W$floor$2^{-32}$,cell recip.$+8$bits,cells$2^{-16}/12$($\times12$),tail$27/47$,`bm`threshold$ez=g//200$,split$57$:GoJackzi reclaim33 on reclaim32.Weight scale$2^{23}$,cells$2^{-16}/192$,tail$57424/100000$,$dd=72$,split$43$:GoJackzi reclaim34 on reclaim33.$\lambda=2\cdot10^{14}$tiers,$ez=g//400$,split$41$:GoJackzi reclaim35 on reclaim34.Cells$2^{-16}/3072$in 64-bit lanes,$W$floor$2^{-48}$,$S=8660000$,$\lambda\approx10^{14}$tiers,tail$57421/100000$,$dd=48$,`cy`$n\ge-224$,split$35$:GoJackzi reclaim36 on reclaim35.$\lambda=2\cdot10^{14}$tiers,$dd=60$,`cy`$n\ge-192$,split$48$,exact-out`flip`hoists:carni-ships on GoJackzi reclaim36(aeb64176).$q2$$i<-2650$,$dd=63$,`cy`$n\ge-176$,split$55$,exact-out speedups(hoisted`flip`masks,`mn2`defaults,identity`cc`shuffle,closure`aj`/`aH`/`e6`bindings):carni-ships on GoJackzi reclaim36b(d4bf83cc)runtime stack.$q2$$i<-2600$,$dd=66$,`cy`$n\ge-172$,$ez=g//3200$,split$55$,exact-out speedups(`flip`byte-window extracts/unreversed`flat`/bytes support search/`mk`hoists/xor SWAR minima,closure`B`inline/`e6`mirror/bindings,groups`hV`factor/`e6`unroll/`abs`bindings):carni-ships on carni-ships 843080b3 stack.$dd=67$lighter fallback:carni-ships on carni-ships staged lighter stack.Fine tiers$q12/8/6/4/3/2$thresh.$-3256/-3194/-3132/-3073/-3009/-2946$(fine-tier idea:GoJackzi reclaim37 a37d7feb on carni-ships 05e88148;second/third fine steps,$S=8670000$,$dd=54$:carni-ships),block-min removed($q=1$;exact-out`kwin`truncation),$S=10025500$w/`Kmax`lane assert:carni-ships,closure$dd=54$,`cy`$n\ge-224$,$ez=g//400$,split$48$,$S$micro-scan+`Kmax`tightening:carni-ships;closure tier widening($do=132$,$dq$264x384,`cy`$bg\ge24$,$dh$,$ec$splits),shared`state`,split$88$,exact-out closure speedups(`aj1`,`E6`,`DZ`walrus),`flip`cells$\gg8$/48-bit lanes:carni-ships fa18a3a1.`flip`cells$\gg4$/56-bit lanes,split$72$,exact-out closure`aj`/`aj1`cross-mult. minima:GoJackzi reclaim42.Closure tier widening($do=144$,$dq$288x480,$ez=g//1600$),`flip`cells$\gg8$/48-bit lanes,split$64$,exact-out speedups(flat-`B`closure,prev-interval`G`skip,shared caches,`e6`grouping,sq-decomp. flip tail,preshift fold,groups/state hoists):GoJackzi reclaim43.Replay split$64\to112$(rows$[-84,112)$/$[112,264)$,EXPECTED regenerated,combined sums/certified integers unchanged;reclaim43 second phase hosted-timeout):GoJackzi reclaim44.Replay split$112\to160$(rows$[-84,160)$/$[160,264)$,EXPECTED regenerated,combined sums/certified integers unchanged;reclaim44 second phase hosted-timeout):GoJackzi reclaim45.
+Closure$dd=72$,split$84$,exact-output speedups:carni-ships;$ez=g//1600$,$aU$/$bk$fine$b<48$,$az$fine$b<96$($f<72$),$dd=60$,split$96$:carni-ships 60b69ae3.Closure$dd=60\to48$(nonneg. terms added,Ranges),split$112$:GoJackzi reclaim46.
+**Outline.** §A:no two-large-summand sumset in accepting set;§1 cut,§§4-6 entropy,§7 contradiction.
+## A.Fixed family
+### A.1 Uniform evaluation
+Reject for$N<64$.Otherwise set
+$$
+l=\lfloor\log_2 N\rfloor,b=\lceil\log_2(l+1)\rceil,
+a=l-b,p=2^a,\ell=\lfloor N/p\rfloor,n=p\ell,
+ D=2^{\lfloor a/2\rfloor},k_0=n/D,Q=2^{k_0}.
+$$
+Here$a\ge3$,$D\mid n$,$2^b\le\ell<2^{b+1}<4(l+1)$&$N/(4(l+1))\le p\le N/(l+1)$.So$0\le N-n<p$,$n/N\to1$&$k_0,D\log_2 D=O(\sqrt{N\log N})=o(n)$.
+Use lexicographically first monic binary degree-$\ell$poly.,no divisor of degree$1..\lfloor\ell/2\rfloor$.Roots of$X^{2^\ell}-X$form field(Frobenius);proper subfields have degree dividing$\ell$,covering$\le\sum_{j\le\ell/2}2^j<2^\ell$roots,so irreducible exists;trial division poly.($\ell=O(\log N)$).
+Start w/ power basis$1,X,\ldots,X^{\ell-1}$.At each of$a$doublings take first basis element$u$w/ abs. trace 1.In dimension$m$trace$\sum_{i<m}z^{2^i}$:binary,linear&nonzero by degree.As$z\mapsto z^2+z$has kernel size two&trace-zero image of codimension one,$X^2+X+u$:irreducible.Append its root times old basis in order.≤ five old multiplications per new one across$O(\log N)$levels&polynomially many trace squarings suffice.
+Read first$n$bits in this basis,ignoring rest.Accept their element$z$iff
+$$
+z^e=1,e=(2^n-1)/(Q-1)=\sum_{j=0}^{D-1}Q^j .
+$$
+Verifier accepts exactly w/ empty witness&this equality,tested by poly-time repeated squaring.Witness bound:zero.
+### A.2 Density&poly. bound
+As$X^e-1$divides split square-free$X^{2^n-1}-1$,accepting set$S$has odd size$e$&density$2^{-\delta}\ge2^{-k_0}$.Inessential active bit would pair its words.Call active bits raws.Let$\nu$be uniform on$S$.
+For$D\times D$field array distinct down each column,$\prod_j(z_j-a_{ij})=1$has ≤$D^D$common solutions.Put$L_{ij}=X_j-a_{ij}Y_j$,$W=\prod_jY_j$,working modulo$\prod_j L_{ij}-W$for all rows.Products$\prod_{r\ne i}L_{rj}$span degree$D-1$in pair$j$by evaluation at$(a_{ij},1)$.Their monomial multiples span higher degrees.
+Homogenize to common degree$m\ge D$in each pair.Extract$Y_j$successively.Terms lacking it contain$X_j^m$.Expand all other columns in spanning products after reserving previously extracted factors(remaining degrees$\ge D-1$).≤$D-1$rows:omitted,so some$i$occurs throughout.Replacing one$X_j$by$L_{ij}+a_{ij}Y_j$yields$Y_j$in both terms by row relation.This gives$W$times common degree$m-1$.Iterating&setting$Y_j=1$leaves$D^D$monomials spanning affine quotient.Evaluation on any finite set of solutions surjects onto all lists of values by products of affine linear factors separating each point from rest.
+### A.3 Additive exclusion
+If$A+B\subseteq S$&$u_1,\ldots,u_D\in A$:distinct,every$v\in B$satisfies$\prod_{j<D}(v^{Q^j}+u_i^{Q^j})=1$for every$i$.Frobenius:injective&first coordinate is$v$.So$|B|\le D^D$.Set$K=D^D+1$,$k=\lceil\log_2 K\rceil=o(n)$.No accepting sumset has both sides of size$\ge K$.This covers rectangles on any partition of raw bits&excludes accepting affine spaces of dimension$\ge2k$by splitting indep. directions into two groups.
+### A.4 Max-Edge cut
+`graph.md`:finite-radius equivariant rule on cubic tree,$|\Pr(1)-1/2|<\beta$,$\frac32\Pr(\text{disagreement})<c$,$\Pr(1,0)=\Pr(0,1)$.At$T=-4437/12500$Grid 12 gives$C_{up}=956385203053693/(8\cdot10^{15})$,$d_\mu=409472105856/10^{15}$.Closures(§3.1):$p_{A,lo}=87101811655/10^{15}$(`flip`§A.4.2),$p_{B,lo}=203781897328/10^{15}$,$p_P\ge3698295152553/10^{15}$(used$p_{P,lo}=114022607087/10^{15}$),$p_{4,lo}=4084309897/10^{15}$,$p_{5,lo}=35635195/10^{15}$,$p_{6,lo}=158847/10^{15}$(§A.4.3);caps$c=119391057628984/10^{15}$,$\beta=445685848/10^{15}$,$(1/2-|\tilde\mu-1/2|)/\tilde c_0>(1/2-\beta)/c$for large finite$L,J$;Grid 12$n$-indep.
+#### A.4.1`closure_lb`audit
+Events use exact depth-$L$stationary trits(graph §2)on disjoint outer subtrees only,never raw-vs-stationary equality on open edges.
+- `bU,B,aj`:Bernstein/de Casteljau bisection of$4\times4$B-spline controls of$(m,f)$:exact lower/upper`aU,bk,bm,az,dq`for$F=f/m$,mesh$1/8,1/16$.
+- `c7,aR,aT`:w/ certified lower/upper Gaussian Riemann weights`W,eC`(`cC`at$1/16$),bracket$H(a,b)=E_N[F(b,\ell+N)F(b,\ell-N)]$,closed-edge$\Pr(s_w=1)$,in`[c7,aR]`&lower-bound open-edge$\Pr(M_w=2)\le\Pr(s_w=1)$by`aT`.
+- `dh,di,cD`:`e6`/`eZ`masses$\times H(v\to x)$,closed$(v,x)$($a_v,b_x<0$),give`be`.($p_A$:`flip`§A.4.2;1st return$p_P$§A.4.3.)
+- `dD,cy,dz,dY,cT`:for$3$-bridges($b_v<0$;$(v,u_i),(u_i,w_i),(w_i,z_{ik})$closed)`dD`/`cy`lower-bound$R_{cl}=\Pr(s_{z_{i1}}=s_{z_{i2}}=0,(w_i,z_{ik})\text{ closed})$by$E_N[(1-\overline H_1)(1-\overline H_2)\mathbf1_{\text{closed}}]$(decreasing in$\overline H_k$);`dz`(leaf event)combines$R_{cl}$at$w_i$w/$M_{y_i}=2$over disjoint open(`e4`,`aT`)&closed(`e2`,`c7`)$(u_i,y_i)$;`dY`integrates indep.`dz`at$u_1,u_2$against$M_x=2$(`aT`,or`be`if$a_x<0$)over$b_v<0$:$p_B=9a_B\ge9\texttt{cT}/(E2^{30})$.
+- Ranges:`dd=48`cut:`dz`/`Qt`/`T2`rows,bridge centres in$[48,336)$,edge sums$m,l\in[-288,0)$($e6$index$4(m+l)+2304\ge0$,`be`indep. of`dd`);changing`dd`only drops/adds nonneg. terms/rows of same formulas;`cy`loop$n\ge-264$($b_w\in[-131/18,0)$;$n<-96$outside`bI`,$\overline H$padded at$g=1$,decreasing in$\overline H$so still lower bound,same padding as`dD`$h<-bn$;`bf`slices in range),same formula,`max`w/`cy`;`bm`threshold$ez=g//3200$(any threshold valid:unrefined$an$,refined$aj$lower bounds);`al=6c=V`truncation cap,nonneg. terms,guarded slices,$W$to$V$;tier widening,same formulas:`do=144`(`aT`/`f0`fine$aw<144$;$dq$ $u<144,v<240$,tail$az[b][240:]$),`cy` $bg\ge0$(all rows;same formula/finer than `dD` coarse, slices in range $h_2\in[-399,87],S_2\in[-396,89]$ checked),`dh` $b\ge96$,split$aK\ge144$($by=2$),`az`fine$b<96$($f<72$),`az`mid$b<144$($f<60$,2x2 subcells $u<240,v<576$),`aU`/`bk`fine$b<48$(`bm`refinement$b<24$):finer cells/splits of nonneg. lower-bound terms($dq$/$az$/$aU$subcell $aj$/$aj1$bounds,$e6$/$eZ$table masses,indices in range).
+#### A.4.2$p_A$via`flip`
+yukonautominer b9d54e91 after Jbenisek ab3e98b1;depth-$L$stationary trits only(graph §2),disjoint exterior subtrees,same$\eta,H$,density.
+*Event.* Let center's outgoing coordinates be$(a,b),(w,b),(z,b)$($w,z=\ell\pm N$,graph.md §1),$s(x)=2\sqrt2x-2\sigma T$,so$z=s(b)-a-w$.Require$b<0$,$\min(a,w)<0$&$a,w>s(b)/3$:then$z$:least,two edges:closed,center:zero&neighbors$a,w$:ones if each gets two exterior positives,indep. w/ probs.$H(b,a),H(b,w)$at every depth.Least-edge labels:disjoint.W/ ordered star density$\gamma W(b,a)W(b,w)W(b,z)/(8\pi)$(graph.md §§1,5)write$W(b,x)H(b,x)=\gamma\int f(x,t)f(x,s(x)-b-t)dt$,$f=WF$,restricting second coordinates to$(0,6)$.
+*Tables.* Mesh$1/m$,$m=768$,$b\in[-4,0)$,$x\in[-1,3)$;Refine numerator controls(graph §5)five times/axis,floored B-spline subdivision($2j$:mean of$j,j+1$;$2j+1$:$(1,6,1)/8$at$j$;$x$in masked 40-bit lanes).Full Vt:sixth$b$-refinement(same subdivision)gives genuine row per$b$-cell$jj<3072$,lower-bounding that cell by same subdivision/Bernstein argument as first five levels;no parent row:inherited.Bernstein controls$(A+4B+C,4B+2C,2B+4C,B+4C+D)/6$;floored minima along$t$,$x$(SWAR minima;monotone$\eta$/floor map once after),subtract 93 units$2^{-30}$($\eta$),clip$0$,floor$2^{-15}$.
+*Window.* Square each Vt row in carry-free 40-bit lanes(`norm`:squared norm$<376100000000$;`kwin`truncation:row lanes below$h_0-L+1$($L$lanes of row)cannot pair into window lanes$\ge h_0$,partner lane$>L-1$,so dropping them:exact).Lag convolution$K[2h]=k_c[h]+k_c[h-1]$,$K[2h+1]=2k_c[h]$from row convolution$k_c$(entries$\le$norm;`Kmax`assert below:$k_c\le325161000000$,$K\le650322000000$);only used window:expanded.$K$:linear between nodes,entry$h-1$(over$m$,zero padded)at node$h$.For cells$i,j$($b,x$)let$y_j=ms(j/m)$,$A=y_j-i-1$.Fixing$b$,$ms(x)-mb$sweeps$[\alpha,\alpha+L]$,$L=2\sqrt2$,$\alpha\in[A,A+1]$,containing$[A+1,A+L]$plus pieces of$[A,A+1]$,$[A+L,A+L+1]$of total length one.So for every$b$in cell$x$-mean of$K$is ≥$(\int_{A+1}^{A+L}K+\min(\mu_0,\mu_1))/L$,cell value(units$2^{-16}/3072$),$\mu_0,\mu_1$minima of$K$on those unit intervals(endpoints,inner node).Nonneg. node combinations,weights poly. in fractional parts of$y_j,y_{j+1}$(slopes$\le1$),floored at scale$S=10025500$minus one(exact forms$p=Y-FE$,$q=Y+2ROOT-GE$);$L\le2(ROOT+1)/E$;`Kmax`:expanded 128-bit lanes hold window$k_c$entries$<2^{40}$,$W_m\le1544$($R_f$step$\le3$,$N=3072$),bias$2^{127}-325161000001$sets lane bit127 iff entry$>325161000000$(no inter-lane carry),assert none;`mn`inputs$\le SK\le10025500\cdot650322000000<2^{63}$;$qs$coeffs(units$S$,on$K$entries,$mnv\le SK$)sum to$(1-p/E)+q/E+(d-2)+1=2ROOT/E$($q-p=2ROOT-dE$;floors lower,clips$<10^4/E$),so$<2.82843$($\sqrt2<1.414215$),so$qs<2.82843\cdot S\cdot650322000000<1.8445\cdot10^{19}<2^{64}$;division by floored reciprocal$c<2^{29}$in 64-bit lanes(hi$=qs>>32<2^{32}$,hi$\cdot c<2^{61}$,lo$\cdot c<2^{61}$,mask$2^{32}-1$exact;exact hi/lo$\lfloor qs\cdot c/2^{65}\rfloor$per lane,cells$<2^{28}$kept by$2^{30}-1$mask);`node`checks$\lfloor y_j\rfloor,\lfloor y_{j+1}\rfloor$(radical floors:§5 int. root,10000 guard units of$2^{-80}$).Neg. cells survive only if$3j\ge R(i+1)+2$($R$floors$ms$down,error$<2$);then$s(b)<0$,pos. cells clear$s(b)/3$.
+*Sum.* Convolve truncated neg. cells($\lfloor cell/256\rfloor$,exact per-lane shift/mask of packed cell array)w/ themselves,twice w/ pos.(48-bit lanes,carry-free:cells$<2^{28}$as$qs<2^{64},c<2^{29}$,so truncated cells$<2^{20}$;entry$\le2(\max\lfloor cell/256\rfloor)(\sum_{neg}\lfloor cell/256\rfloor)<2^{48}$by`cc`assert$(\max\lfloor cell/256\rfloor)(\sum_{neg}\lfloor cell/256\rfloor)<2^{47}$,pos. side doubled;zero support dropped,offset$2s_0$kept;total scaled by$65536$,so each pair term$65536\lfloor a/256\rfloor\lfloor b/256\rfloor\le ab$lower-bounds untruncated pair term,all terms nonneg.;tail square decomposition$A\cdot B=A\cdot A+2^{48a}A\cdot(B\gg48a)$exact,low$a$lanes of$B$being$A$).In$x$-columns cells unchanged(no block-min,$q=1$;cells before$s_0$excluded).Cell pairs have weight$W_{j+k+\ell_2}$($\ell_2$code lower-endpoint index),$W=0$outside table;pos. factor$2$constant on pos. side.Weight$W(b,z)$,argument$3rb-a-w+(\sqrt2-1)T<0$as$z-rb+T<(rb+(3-2\sigma)T)/3<0$,at its lower endpoint via`expneg`(magnitude up,minus two,floored$2^{-48}$;$\mathrm{expneg}-2$lower-bounds at$E$-scale by graph.md §5,shift-indep.;out-of-table omitted).Sum$59393829996630130550445681340231974912$times$3((GAM-2)/E)^3/(8((PI+2)/E)m^39\cdot2^{100})$exceeds$87101811655/10^{15}$(phase`first`),w/$\gamma\ge(GAM-2)/E,\pi\le(PI+2)/E$by graph.md §5;event implies$A_v=1$,so$p_A>87101811655/10^{15}$.
+#### A.4.3$p_P,p_4,p_5,p_6$(sizes$2,4,5,6$;graph §3.1)
+If closed edge$u_1u_2$has`dz`leaf event at each end($M_{y_i}=2$;$(u_i,w_i),(w_i,z_{ik})$closed;$s_{z_{ik}}=0$),$u_i$:zero,$d_1(u_i)=1$,$d_1(w_i)=0$:size-$2$component.Halves:indep. given modes(graph.md §1);w/$S(A,B)=\sum_{m,l\in[dd-k,0)}\texttt{e6}(m,l,1)A[k+m][k+l]B[k+l][k+m]/(E2^{60})$,`e6`certified cell masses of`dh,di`,$p_P\ge3S(\texttt{dz},\texttt{dz})$(1st return,floored to`p_pair_cert`).`Qt=DZ(..)`reruns`dz`'s loop w/$w$-table replaced by`dz[t]`,bounding$\Pr(M_x=2$at one child,leaf event at other$)$;closed$v_1v_2$w/`Qt`at both ends:size$4$,$p_4\ge6S(\texttt{Qt},\texttt{Qt})$(3rd,`p_four_lo`).Likewise`T2=DZ(a(dd,k),lambda t:[0]*(ca-k)+Qt[t])`bounds$\Pr(M_x=2$at one child,`Qt`at other$)$at centre$v_0$w/ closed parent edge:$v_0$zero(closed parent,$v_0v_2$),$d_1(v_0)=1$;`Qt`side$v_2,u_2$zero,$d_1=1$,outer$w_2$$d_1=0$.So closed directed$v_1\to v_0$,`Qt`at$v_1$,`T2`at$v_0$:exactly size$5$($u_1v_1v_0v_2u_2$);any qualifying directed edge certifies one(head centre,tail inner),≤$2$qualify per component.Qualifying directed edges/vert.$\ge3S(\texttt{Qt},\texttt{T2})$,so$p_5\ge\frac{15}2S(\texttt{Qt},\texttt{T2})$(4th return,`p_five_lo`;normalisation as$p_P=3S$,$p_4=6S$).Closed central edge,`T2`both ends:size$6$:$p_6\ge9S(\texttt{T2},\texttt{T2})$(5th,`p_six_lo`).`finish`floors all five at$10^{-15}$,subtracts$3p_{5,lo}/5+2p_{6,lo}/3$in$c_{cert}$,$p_{5,lo}+p_{6,lo}$in pair re-centring/bias(graph.md §§3.1,8).
+Run`replay.py --phase first|second`in order(Python 3.12+);ledgers checked;`first`:rows$[-84,88)$,`flip`;`second`:rows$[88,264)$,`closure_lb`,`finish`(`requires_subtotal`).Exact-out speedups elide zero terms/identical minima;certified integers unchanged.
+## 1.Weighted graphs
+By reversal in §A.4 each crossing orientation has prob. ≤$p_c=c/3$.
+Take subcubic multigraph on$O(n)$verts. w/ bounded raw weights totaling$n$&two sums of bounded submodular edge or star costs,boundedly many per center.Join each missing half-edge to subdivision vert. of fresh once-subdivided$K_4$,adding zero weights&costs.Count loops twice&distinguish parallel incidences.In each component tree of walks w/o immediate reversal:cubic,endpoint map locally bijective on incidences.Re-rooting at any lift of basepoint gives same projected tree by unique walk lifting,so deck maps act transitively on each fiber.
+Run rule on indep. tree labels&lift each cost to one star or edge.Process base-vert. fibers in fixed order.Integrate each output over labels of current fiber,fixing all other labels&previous uniforms.Replace it by$\mathbf1[U<p_v]$for its cond. mean$p_v$&one fresh uniform$U$shared by this fiber.This preserves marginals.For submodular$f$on sets of ones,order slots by decreasing cond. marginal w/ prefixes$S_j$.Diminishing returns gives
+$$
+f(A)\ge f(\varnothing)+\sum_{j\in A}(f(S_j)-f(S_{j-1})).
+$$
+Common threshold attains equality,so expected costs cannot increase.Integration commutes w/ deck maps.Final outputs so agree within fibers,even w/ loops,parallel edges or short cycles.
+Only uniforms for fibers meeting original support can affect output,by induction as otherwise output:already fixed.Disjoint projected supports:indep.,so fixed radius&bounded degree give$O(n)$overlapping pairs&variance$O(n)$per sum&raw mass.Chebyshev at$n^{2/3}$&union bound give one cut w/ both raw masses ≥$(1/2-\beta)n-o(n)$(means$\mu n$&$(1-\mu)n$,$|\mu-1/2|<\beta$)&sums ≤ their tree means plus$o(n)$.
+## 2.Circuits&carriers
+Fix ignored bits to zero.Process gates in topological order.Substitute constants&input signs into each table,reducing repeated sources to one variable.Replace trivial gates by constants or signed references,absorbing signs into all uses.Complement output producer's table if necessary.These substitutions preserve function&never increase original gate count.Essentiality excludes constant or unary outputs.Remaining gates:signed XOR or signed AND(alternating diagonals or one exceptional entry).Let$t$count remaining gates.Assume$t\le(L+d_0+1)n$,as larger counts suffice eventually.
+Prune again&add dummy output use,so each producer has ≥ one use.Connected wiring has$n+t+1$verts.&$2t+1$edges,of cycle rank$\xi=t-n+1$.Expand$q$native uses by$q-1$binary copy forks(wiring only),giving$2q-1$carriers of same bit.Expansion&nonloop contractions preserve rank.Keep parallel edges&loops.
+## 3.Raw inputs&bags
+Private raw has one native use.Bundle two private raws at gate,or twice-used raw w/ private raws at both recipients.Each type occurs$o(n)$times.Otherwise take linearly many disjoint bundles by bounded overlap.W/$q$raws&$q-1$outputs ≤ half of assignments have singleton fibers.These events:indep. on disjoint bundles under uniform cube measure.For their nonsingleton count$Z_*$,$\Pr(Z_*<2k)\le2^{2k}\mathbb E 2^{-Z_*}\le2^{2k}(3/4)^{\Omega(n)}=o(2^{-\delta})$.At accepting word$2k$such fibers allow indep. binary choices preserving outputs.Splitting them in half violates §A.3.
+For raw degree$q\ge2$merge leaf,first fork&one child,leaving$2q-3$carriers.For$q\ge3$choose child fork preserving all arms.At$q=2$absorb into recipient w/o private raw if unique,else earlier recipient.This owner knows raw initially&supplies other use even if earlier.Bags hold ≤ two raws&:trivalent except private leaves&dummy.Designate one retained input per gate in priority order private raw,gate output,degree-$\ge3$raw(fixed ties).Only pairs of twice-used raws lack designations.Their loopless multigraph has degree ≤ two,so three matchings suffice by alternating along paths&cycles w/ third color for odd closures.In each matching,for any law of active raw vector$X$,
+$$
+\sum I(U;V)\le\sum(2-H(U,V))\le n-H(X)
+$$
+by subadditivity.Input signs preserve this estimate.
+## 4.Pinning&innovations
+List$O(n)$bits$R_i$including$2q+2$copies of every producer(raw or gate)at use count$q$&four pair indicators per gate.Under$\nu$reveal uniform list entries w/ replacement.Fresh uniform entry's mean cond. entropy given its index starts ≤ one.Its expected drop per reveal:mean$I(R_i;R_j\mid\text{past})$for indep. uniform indices$i,j$,by entropy chain rule.Telescoping over$\lfloor\sqrt n\rfloor$steps fixes$a_0<\sqrt n$pin indices w/ latter mean$O(n^{-1/2})$averaged over outcomes$\sigma$.Pinsker in bits,$2{TV}^2\le(\ln2)D_{KL}$&Cauchy-Schwarz give
+$$
+\mathbb E_\sigma\sum_{i,j}|\operatorname{Cov}(R_i,R_j\mid\sigma)|=O(n^{7/4})
+$$
+by comparison to product law.For Pinsker,merge outcomes where first law exceeds second&merge rest.Jensen precludes increase.Binary divergence in nats has second derivative$1/(x(1-x))\ge4$in its first prob.&min zero at equality.Mean raw deficit$n-H(X\mid\sigma)$is ≤$\delta+a_0$.Markov gives covariance sum$o(n^2)$&deficit$o(n)$uniformly off$o(1)$accepting mass(take square-root thresholds on normalized bounds).Fix such mode&suppress conditioning.So fixed bounded-coeff mode-dependent sums deviate by$o(n)$w/ high prob. by Chebyshev.Invertible affine chart preserves deficit,bounding each block deficit cond. on rest by chain rule.
+At accepting word,fixing one affine operand chronologically per nonlinear gate makes each output affine.Including accepting eq. leaves dimension ≥$n-m-1$,so nonlinear count$m\ge n-2k$.Expand operands as affine forms of raws&earlier formal nonlinear outputs.At each nonlinear gate append basis of new raw rows modulo previous rows.Write$j_g$for increment,$P_g$for earlier basis values&$N_g'$for new ones.Prior nonlinear outputs depend only on$P_g$.Fixing basis&final raw row fixes output,so$n-2k\le R_b=\sum j_g\le n$.
+Replace$N_g'$locally by indep. fair bits keeping$P_g$'s law.Deficits$j_g-H(N'_g\mid P_g)$sum to$R_b-H(\text{basis})=o(n)$.Pinsker&Cauchy-Schwarz give summed TV error$o(n)$,so$o(n)$aggregate change for uniformly continuous local scores on fixed alphabets.Products w/ bounded functions of earlier basis values permit reverse averaging of successive fresh operands,via each replacement boundedly often.
+Write$Z=UV$on signed inputs,carrying output signs to uses.Rank two gives indep. fair operands.At rank one take$V$fresh fair.Either$U$:earlier or$U+V$:earlier w/ both marginals fair.In latter(unflagged)case$u=\Pr(U=V)$gives$I(U;V)=1-H_2(u)$&$z=\Pr(Z=1)=u/2$.In all other cases$u=\Pr(U=1)$&$z=\Pr(Z=1)$.At rank zero only §5's marginal adjustments:needed.
+## 5.Flag forest&affine forcing
+Flag nonlinear slot supplied directly by nonlinear gate w/ that sole native use.These links form forest directed to roots.Write$F=Z_p+\epsilon$for flagged bit including both signs.Its raw row:zero,so$b_g$flags imply$j_g\le2-b_g$.Class$i_g$is 0 w/o flags,$A,B$for one flag at rank 0,1($U=F,V=W$)&$T$for two.Let$o_g$be successor class(0 at roots),$h_g$number of consecutive$B$successors&$l_g=\min(h_g,3)$.Code`out`is 0 at roots,1 into$A$,2,4,5,6 at horizons$1,2,3,\ge4$&3,7 into nonroot,root$T$resp.
+Tag flags from rank-two producers,w/ ideal marginal$1/4+\epsilon/2$.Special edge:complemented flag into$T$-root from$B$w/ complemented tagged input,giving$1-(3/4)/2=5/8$.Correct tagged&special receiving marginals by shifting mass within rows or columns,preserving other marginal at TV cost equal to error.Retain fresh independence at$B$.Sole uses&bounded path lengths give aggregate error$o(n)$by §4.
+### 5.1 Affine eqs. at accepting word
+Process roots in native order.Flagged producer cannot leave its tree before root by sole use.Expanded nonflagged operands&final output:affine in raws&earlier roots.Substitute roots' certified affine forms.Nonroots must certify constants when requested.Use eqs. through given word.
+* W/o flags,fix zero operand if present,otherwise both ones.At root on$11$instead impose$U+V=0$,making$UV=U$.
+* W/ one flag,if$W=0$fix that zero.Otherwise certify flag producer&fix$W=1$only if flag is 1&constant:needed.
+* W/ two flags,certify both for$11$&otherwise certify zero flag of least cost.
+Skipped subtrees have no other uses.Let$N_g$be number of eqs. including recursive requests,excluding final output eq.Imposing this last eq. gives accepting affine space,so$\sum_{roots}N_g\ge n-2k$.Every nonroot has$N_g\ge1+Z_g$by induction.
+Define$L_g$for zero,one&two flags resp. as$1+Z_g,F_g,0$,replacing first two by$1,F_g(1-W_g)$at roots.Put
+$$
+G_g=L_g+\sum_{p\to g}N_p-N_g .
+$$
+Summing$L_g-G_g$counts exactly root costs.W/o flags$G_g=0$.W/ one flag$G_g=(1-W_g)(N_p+F_g-1)$,as$N_g=1+W_g(N_p-1)+Z_g$w/ last term omitted at roots.
+Use these lower bounds for$G_g,N_g$,latter needed only at nonroots.For$A$they are$(2U(1-V),1+2UV)$at sign zero&$(1-V,1+V)$at sign one,by$N_p\ge1+Z_p$.For$T$w/ signs$e,f$on inputs$U,V$,in order$00,10,01,11$,they are
+$$
+(1+\max(e,f),2-e,2-f,0),
+(1+\min(e,f),1+f,1+e,4-e-f).
+$$
+Discarded cost:larger on$00$&cost for 1 on mixed pairs.Keep complementary costs.
+### 5.2 Propagation through class$B$
+For$B$nonroot write$N_g=1+W_g(F_g-1)+W_gN_p$.In every$B$gain expand predecessor size to include first three predecessor bases or stop at first non-$B$.For$B$use base$1+W_g(F_g-1)$,for$A,T$use their stated size bounds&for zero flags use$1+Z_g$.Drop any remaining nonneg. tail.Base$i$steps before gain has multiplier final$1-W$times$i-1$intervening$W$'s,giving mean factor$2^{-i}$by successive reverse averaging.The$B$base itself averages to$(1+\Pr(F_g=1))/2$.This calculation has total error$o(n)$by §4 as windows have bounded length&each gate on flagged path has ≤ one successor.Direct$B$gain term$(1-W_g)(F_g-1)$averages to$(u-1)/2$,$u=\Pr(U=1)$.
+Let$K_g$be expected base&$G'_g$expected local gain bound at$A,T$,zero w/o flags&$(u-1)/2$at$B$.Each base contributes to$\min(h_g,3)$successive gains,w/ total multiplier$1-2^{-l_g}$.So ideal charges
+$$
+C_g^*=\mathbb E L_g-j_g-G'_g-(1-2^{-l_g})K_g
+\text{satisfy} \sum_g C_g^*\ge-o(n)
+$$
+by root lower bound&$\sum j_g\le n$.Root size bases have coeff zero.
+## 6.Entropy ineq.
+### 6.1 A weighted cover
+To prove$\sum J_g\ge n-o(n)$process roots as in §5 by finite tree of affine restrictions w/ branch weights summing to one.Take preimages under certified affine forms,allowing redundant&inconsistent eqs.Branch weights use only mode&certified values.Impose requested constancy or affinity,append accepting eq.Leaves:empty or accepting affine spaces of size ≤$2^{2k}$.
+Let$w(x)$sum path weights of leaves containing$x$.Then$\sum_x w(x)\le2^{2k}$.For word in mode,normalize at each step over branches containing it.Their total original weight:its pos. local inclusion(zero-frequency split cannot be needed in this mode).By path expansion expected product of inclusions under this walk is$w(x)$.Jensen bounds$-\log_2 w(x)$by expected summed neg. log inclusions.Relative entropy against normalized$w$gives
+$$
+n-o(n)=H(X)\le 2k+\mathbb E[-\log_2 w(X)].
+$$
+We bound expected cost by$\sum J_g+o(n)$.Use fair binary splits(cost 1)except at rank-one zero-flag roots,where actual mode frequencies cost split entropy on average.Skipped subtrees may be overcharged.
+**Elementary requests.** For default zero-flag constant request give weight$1/4$to each of three lines joining two distinct zero corners of$UV$&to singleton$11$.Cost is$1+Z$.For zero-flag root use following affine charges.
+* At rank zero let$S_c=2^{42}$,$x=\lfloor19366064 S_c/10^8\rfloor/S_c$,$y=\lfloor22630929 S_c/10^8\rfloor/S_c$&$P_*=(x,y,y,1-x-2y)$in order$00,10,01,11$.Use pair lines w/ inclusion vector$2P_*$.This lies in$[0,1]^4$w/ sum two,whose extreme points:pair indicators(two fractional coordinates permit perturbation).Every function:affine on pair.Charge expectation of$-\log_2(2P_{*,i})$.
+* At rank one split earlier operand,or split$U+V$when both contain innovation.On either value product:affine.Charge$H_2(u)$where$u$:earlier one-prob. or equality prob. in latter case.
+* At rank two split one operand fairly&charge 1.
+For zero-flag nonroot except`out=2`,sharpen constant cost$1+Z$as follows.Choose reference corner law$R$:$P_*$at rank zero,at rank one ideal law w/$u$replaced by$a=\lfloor59S_c/100\rfloor/S_c$&uniform at rank two.In rank-one case two corners have mass$a/2$(both$U=1$corners for indep. case,both equal corners in other case),rest$(1-a)/2$.Use singleton$11$w/ weight$R_{11}$&,for each other corner$i$,line through other two zero corners w/ weight$1-R_{11}-2R_i$.These:nonneg.&sum w/ singleton to one.Inclusion is$2R_i$on zero corners.So subtract$\log_2(4R_i)$from default cost pointwise,averaging to deduction$(1-u)\log_2(2-2a)+u\log_2(2a)$at rank one.This:bounded cost depending only on local operands.
+At$A$request its parent constant&split$W$only if$F=1$&constancy:needed,charging$u$for constancy&0 for affinity.Nonroot$T$requests both parents constant at no own cost.
+**Runs of$B$.** In maximal run$P\to B_1\to\cdots\to B_r$w/$r\ge2$,split$W_{r-1},\ldots,W_1$fairly backwards until zero.Zero fixes that product,so last flag$F_r$by propagation through known later values w/ all signs.If all were 1 request$P$constant.Now$Z_{B_r}=F_r W_r$.Split$W_r$only for constant request w/$F_r=1$,charging$u_r=\Pr(F_r=1)$for constancy&0 for affinity.
+Querying$W_i$,$i<r$,requires next$a=\min(r-1-i,3)$operands$W_{i+1},\ldots,W_{i+a}$all 1,costing ≤$2^{-a}$up to §4 errors.Similarly charge$P$'s own cost only on$W_1=\cdots=W_{\min(r-1,3)}=1$.Reverse averaging gives factor$2^{-\min(r-1,3)}$on adjusted mean constant cost,$u_P$,or 0 for zero flags,$A,T$,resp.Budget ancestors in full.For$r=1$w/$P$of class$A,T$request$P$constant&treat$W_1$as last operand above.
+**One$B$after zero-flag parent.** For this case alone($P$has`out=2`),set$\alpha=24727/31202$&charge$J_P=1+\alpha p$w/$p=\Pr(Z_P=1)$.Write output as$(UV+\epsilon)W$w/$U,V$operands at$P$&$u=\Pr(UV+\epsilon=1)$at its successor.For affinity give weight$5/42$to each of seven planes avoiding$111$&$1/42$to each line joining$111$to another point.On these planes$UVW=0$&on line every function:affine.Each point except$111$belongs to four planes&one line,giving inclusion$1/2$&$111$has inclusion$1/6$.As$3^{15601}<2^{24727}$&ideal prob. of$111$is$p/2$,this costs ≤$J_P$w/ aggregate error$o(n)$.For constant w/$\epsilon=0$resolve$P$query$W$if needed,costing$1+p+u$.W/$\epsilon=1$query$W$first&resolve$P$only on 1,costing$1+(1+p)/2$by §4.After subtracting$J_P$last gate's constant charge is
+$$
+u+(1-\alpha)p-\mathbf1[\epsilon=1]u/2,p=\Pr(Z_P=1).
+$$
+**Two-flag roots.** Choose uniformly which parent to request constant first.If its flag:zero skip other,else request other affine.Halve each parent's own constant charge.Zero-flag parent requested affine splits one operand fairly,so charge root half opposite flag prob. for each such parent.Other affine requests have zero additional own charge.Budget ancestors fully,including$J_P$above.Choose order before any restrictions here,so both orders:compatible w/ every word.
+For each parent w/ flags of its own subtract at root$3/8$of prob. that opposite flag:zero,via$1/2$instead on special$5/8$edge.Indeed,if$C,A$:this parent's hypothetical full subtree costs at word for constant&affine requests&$F$:opposite flag,fair-order average is$(C+A)/2-(1-F)A/2$.First budget$(C+A)/2$,including affine request even when skipped.Such request costs ≥$3/4$pointwise:it includes constant request,fair split in longer run,or three-operand affine cover.Special case always uses three-operand affine cover,costing ≥1.Every constant request costs ≥$3/4$recursively:zero-flag constant inclusions are ≤$0.59$w/$8(0.59)^4<1$,$A,T$request constants&$B$constant starts w/ split or parent request.For this comparison skipped request:priced hypothetically at given word;all its costs depend only on operand values there,indep. of compatible branch choices.It shares no producers within flag forest w/ other request.Full prior budget covers that hypothetical price,including earlier charges in run.Skip occurs w/ half stated prob.
+So`gain.py`uses these charges w/ 1 for$B$feeding$B$,halving for`out=7`&factor$2^{-\min(h_g-1,3)}$if$h_g\ge2$.Sole uses prevent duplicate requests.All averaging errors sum to$o(n)$by bounded window multiplicity in §4.
+### 6.2 Physical credits&finite ineq.
+For bit$Y$write$D'(Y)=1-H(Y)$&$t_Y=|1-2\Pr(Y=1)|$.Before further contractions let$S_0$sum$D'$over all carriers&$I=I(U;V)$at each designated gate(including XOR).So ordinary carriers cost$H(Y)$,designated inputs$U$cost$H(U\mid V)$;designation need not match ledger order.At **every** gate put$\Delta=\min(I,H(U,V\mid Z))$w/$Z$its output.For nonlinear gates put
+$$
+E_g=D'(Z)+c_uD'(U)+c_vD'(V)+I,
+$$
+via$c_u,c_v=0$on flagged operands&1 otherwise,$c_z=1$.All transfer weights$\eta$vanish.
+**Transport of bias.** Use$5$-piece concave tent$f$&non-monotone carrier$g$certified in`gain.py`(finite decimals exact):
+$$
+f(t)=\max\big(0,\min\big(.107(t-.08),.00428+.038(t-.12),.00580-.035(t-.16),.00440-.065(t-.20),.090(.26-t)\big)\big),
+$$
+$$
+g_{tail}(t)=\max\big(0,\min\big(.00515,.0180t-.00368,.0115t-.00147,.0070t+.00078\big)\big),g(t)=\max(2f(t),g_{tail}(t)).
+$$
+Note$\max_{t\in[0,1]}f(t)=.00580$(at$t=.16$)&$\max_{t\in[0,1]}g(t)=.01160$.Pure int. interval bisection in`gain.py`(`bQ(0)`)certifies$0\le 2f(t)\le g(t)\le D'(t)=1-H_2((1+t)/2)$for all$t\in[0,1]$.
+At any XOR gate$Z=U\oplus V$w/ input biases$x=|2u-1|$,$y=|2v-1|$&output bias$t=|2z-1|$,we have$H(U,V\mid Z)=H(U,V)-H(Z)=H(U)+H(V)-H(Z)-I(U;V)$,so adding$I=I(U;V)$to$\Delta=\min(I,H(U,V\mid Z))$yields exact identity
+$$
+I+\Delta=\min\big(2I,H_2((1+x)/2)+H_2((1+y)/2)-H_2((1+t)/2)\big).
+$$
+Under product law$U\oplus V$has bias$xy$,so data processing&Pinsker give$I\ge D(P_Z\|P_U*P_V)\ge(t-xy)^2/(2\ln 2)$.`gain.py`(`bQ(0)`)certifies via interval bisection over$[0,1]^3$that
+$$
+f(t)\le g(x)+g(y)+\min\big(2I_{Pin},H_2((1+x)/2)+H_2((1+y)/2)-H_2((1+t)/2)\big)\le g(x)+g(y)+I+\Delta,
+$$
+where$I_{Pin}=(t-xy)^2/(2\ln 2)$.
+At nonlinear gate define$B_g$by adding$f(t_U)+f(t_V)$only for gates w/o flags&subtracting$g(t_Z)$only at roots.Then
+$$
+S_0+\sum_{all}\Delta\ge\sum_{nonlinear}(E_g+\Delta_g+B_g)-o(n).
+$$
+Allocate$D'$for each unflagged input of nonlinear gate,plus its indicated$f$bonus.For XOR recipient allow instead$g$per operand.Nonlinear producer w/ one use pays$D'$for its own output:receiving nonlinear slot:flagged,or root discount supplies$g$for XOR.Nonlinear producer w/$q\ge2$uses has$2q-1$copies of$D'$.After own charge$D'-g$&$qD'$for uses,$(q-2)D'+g\ge qf$remains as$D'\ge g\ge 2f$.An XOR producer w/$q\ge2$has$(2q-1)D'\ge q(D'+f)$&no own output charge.W/ one use it pays ordinary deficit&supplies extra$f$via its two input$g$-allowances&its own$I+\Delta$as just proved.Dummy uses need nothing.Raw producers w/$q\ge6$have$2q-3\ge3q/2$carriers;at smaller$q$total demand is$o(n)$by subadditivity&mode deficit.Missing designations lose$o(n)$by §3.
+Use these scores on ideal laws(§4).At pos. rank drop$\Delta$from nonlinear side,except that in dependent rank-one case replace two zero bonuses by$f(|1-2u|)$.Indeed$I=1-H_2(u)=D'(|1-2u|)\ge g(|1-2u|)\ge 2f(|1-2u|)$&$H(U,V\mid Z)\ge H_2(u)$;whenever$f(|1-2u|)>0$we have$|1-2u|<.26$,so$H_2(u)>0.95>.0116\ge 2f(|1-2u|)$,giving$\Delta\ge 2f(|1-2u|)$.Call resulting summand$E_g^\star$.W/ exact multipliers of`gain.py`(`bO[0..2]`&`aR=1`at scale$P=10^{10}$),
+$$
+(\beta_{led},\theta,\kappa,\zeta)=(856206600,540015294,641536239,1)/10^{10},
+$$
+local ineq. verified across all$562$configurations is
+$$
+E_g^\star\ge\beta_{led}j_g+\theta C_g^*+\kappa J_g+\zeta+\mathcal L_g .
+$$
+Here$\mathcal L_g$:signed linear combination of edge balances via dictionary`bO`in`bQ`of`gain.py`divided by$10^{10}$(omitted entries zero).Add each statistic at flag consumer&subtract at producer.Write$q$for its signed one-prob.,$z_p$for its unsigned producer prob.,$\epsilon$for its sign&$\psi(q)=\min(q,1-q)$.Marked edge has zero-flag producer&class-$T$consumer.
+| Indices | Edges | Statistics in order |
+|---|---|---|
+| 3-8,19-24,35-40 | into$A,B,T$resp. |$1,\psi(q),\epsilon,q,z_p,$tagged indicator |
+| 51-52,53-54 | producer$l_g=2,3$resp. |$1,\psi(q)$|
+| 66-67 | marked |$1,\psi(q)$|
+| 68-70 | into$T$-root |$1,\psi(q),q$|
+| 71-74 | zero-flag parent into$B$|$1,\psi(q),q,\epsilon$|
+| 75-77 | marked into$T$-root |$1,\psi(q),q$|
+| 78-79 | tagged into$T$-root |$1,\epsilon$|
+| 80 | special$5/8$edge |$1$|
+At$B$incoming depth is$\min(3,h_g+1)$.As$\psi(q)=\psi(z_p)$,balances cancel on true laws&sum to$o(n)$on ideal laws.Transfer entries 9,25,41:zero.
+### 6.3 Verification over whole prob. domains
+The 562 tuples in`bh`(`gain.py`)cover$b_g,j_g$,outgoing code,marked count,tag code,flag signs&outgoing sign.At$T$order marked first(tagged first among these),special last.Encode tagged count plus three times special count.Special slots:complemented&unmarked at root.For one flag encode 1 if tagged,2 for other zero-flag parents into$B$,else 0.`bn`imposes §5's tagged&special marginals.
+In`cq`use$u,v,z$for marginal&product probs. w/ §4's equality convention.Drop$\Delta$at pos. rank after funding dependent-case bonus.Rank two has$(1/2,1/2,1/4)$,so$f(0)=0$&$g(|1-2z|)=g(1/2)=.00428$(`bt(a//2)`).Rank one has$v=1/2,z=u/2$&input credits including information$c_u(1-H_2(u))$,also in dependent case where$c_u=c_v=1$.So`co`(`rank_positive`)needs only tangent bounds on neg. binary entropies&split at$1/2$for$\psi(u)$or tagged point.For rank one zero-flag bonus is$f(|2u-1|)$(`ac`);at root`bs`bounds$g(|2z-1|)$above over$z$-interval$[i/2,k/2]$via$\max(2\max f,g_{tail}(t_{\max}))$.Remaining lower bounds:affine,tested at endpoints.
+Rank-zero corner masses are$(1-u-v+z,u-z,v-z,z)$.Compute affine part at all corners,keeping clips separate.All reference log adjustments:linear in them,w/ attenuation as in §6.1.Check both branches for$\Delta$.In first branch(`bX`),`bs`directly bounds$g(|2z-1|)$above on each bisected$z$-interval(dropping$f$bonuses).In second branch(`c0`/`c4`),`gain.py`certifies$20$-piece symmetric partition`aa`of$[0,1]$on which$g(|2z-1|)\le S(1-z)+Tz$on each piece$[O,G]$,checked at all kink points`bP`&$5$-piece concave lower envelope`aP`of$f(|2u-1|)$checked at all$f$-kinks.Flagged configurations use flat cap$g(t)\le .0116$(`c9=116000000`)at roots except$17$class-$T$root configurations`bK`,which split over`aa`;$8$unflagged configurations`bH`split over`aa`(at roots)&over pairs of`aP`pieces(by symmetry of$u,v$,skipping$15$outer$z$-pieces`bI`where$f$:not needed).Each case has its own group indexed by$512o+h$.
+* W/$H(U,V\mid Z)$joint entropy cancels.Entropy terms are$(1-c_u)H_2(u)+(1-c_v)H_2(v)-(1+c_z)H_2(z)$.For neg. input clip coeff$a$,use$a\psi(x)\ge aH_2(x)/2$by entropy concavity on each half.`bX`checks remaining coeffs nonneg. except last entropy,which uses tangent lower bound.At fixed$z$concave remainder has min on zero-face triangle at vert.,or,w/$u$fixed,at$v=z,1-u+z$.W/ both fixed use$\max(0,u+v-1)\le z\le\min(u,v)$.These verts.:affine in$z$,so check interval ends.
+* W/$I(U;V)$use
+$$
+(2-c_u)H(U)+(2-c_v)H(V)-2H(U,V)
+=(2-c_u-c_v)H(U)-c_v H(V\mid U)-(2-c_v)H(U\mid V).
+$$
+For$0<p<1$use$-H_2(x)\ge(1-x)\log_2(1-p)+x\log_2p$by relative entropy.Five supports cover four cond. rows&$-H_2(z)$.Multiplying by conditioning mass makes each bound linear,including at zero mass.Nonpositive$v$clip uses same coeff times convex combination of$v,1-v$.Neg.$u$clip:split at its kink.For pos.$z$clip either retain concavity or check both affine branches.W/$u$fixed free columns have masses$1-u,u$,each indep. distributable over two entries.Their four extreme points vary affinely w/$u$,so concavity reduces each slab to its endpoints.For two fixed marginals use two segment ends above.Single fixed second marginal:swapped first.`c4`checks both branches span domain w/o gaps,even for singleton.
+Arithmetic scales are$2^{42}$for prob.,$2^{62}$for logs,$10^{10}$for multipliers&$12480800$for affine coeffs(divisible by all row denominators,including attenuation).For$1\le x/y\le2$log routine`b3`sums$2\sum_{j=1,3,\dots,23}t^j/j$,$t=(x-y)/(x+y)$,w/ tail ≤$2t^{25}/(25(1-t^2))$by geometric series.Floors&ceilings propagate through pos. terms.`aB`removes binary exponent,uses lower seven-bit mantissa table,three pos. terms for residual&upper$\ln2$divisor.`ay`uses upper mantissa logs divided by lower$\ln2$for subtractions,treating zero mass as zero.So pos. interval tests suffice.Encoded support table only proposes planes.Rank-one endpoints stay even in scaled units(dyadic bisections only at widths$\ge8$),so halving them:exact.Both bisection loops shrink int. widths or fail at guards.Two indep. groups(`ae=0,1`)yield$(5779,2135,803)$&$(246,1,27)$checks for slabs,first branches&pos. ranks.
+Summing over nonlinear gates,via §§4-6,continuity of$f,g,\Delta$&$m\ge n-o(n)$,gives(left sum over all gates)
+$$
+S_0+\sum_g\Delta_g\ge(\beta_{led}+\kappa+\zeta)n-o(n)=(s_0+\zeta)n-o(n),
+$$
+where$s_0=\beta_{led}+\kappa=1497742839/10^{10}$($s_0/3=1497742839/30000000000$)&strict pos. reserve$\zeta=1/10^{10}$($\beta_{led}+\kappa+\zeta=1497742840/10^{10}$)absorbs$o(n)$term.
+## 7.From credits to contradiction
+### 7.1 Contracting private inputs
+Mark each gate having exactly one private raw$X_g$&retained other arm$V_g$.Only$o(n)$private raws:unmarked by §3&ownership rule.Denote its output by$Y_g$&first outgoing carrier by its stem.For accepting word ≤$2k$marked gates:constant in their private bit.Otherwise all their private bits can vary simultaneously by native induction,violating §A.3.So their masking probs. sum to ≤$2k$.
+Group marked bits by earliest native consumer of$Y_g$,dummy last.Each group$A_i$has size ≤ two.Let$P_i$contain all unmarked raws&earlier groups&$E_g'=(P_i,A_i\setminus\{X_g\})$.Other input$V_g$depends only on$P_i$,as every marked output used in its computation has its first use before group$i$.For stem entering sole consumer w/o private inputs,that consumer's other input:determined by$E_g'$(additional direct marked supplier can be in same group).So
+$$
+1-H(X_g\mid E_g')\le |A_i|-H(A_i\mid P_i),
+1-H(Y_g\mid E_g')\le1-H(X_g\mid E_g')+\Pr(g\text{ masked}).
+$$
+Unmasked gates:bijective in private bit.Summing gives$o(n)$as each group deficit occurs ≤ twice&deficits sum to ≤$n-H(X)$.On contracted designated input$U$lost credit$1-H(U\mid V)$is ≤$1-H(U\mid E_g^\prime)$when$V$:known given$E_g^\prime$.This covers each marked leaf&each designated stem.Stem into fork:ordinary.Consumer w/ private raw:itself marked&designates that raw.Also$\Delta\le I$costs$o(n)$at marked gates&at all consumers losing stem input,by these same bounds.
+Contract marked leaves.Resulting degree-two marked bags point along their stems in native order,forming disjoint chains ending at unmarked bags,≤ three chains per endpoint.For large fixed int.$B$contract successive groups of$\lfloor B/5\rfloor$marked bags along each chain from its free end,merging short residual into its endpoint.Each marked bag has one raw,so resulting raw bound is$B$for large$B$.≤$O(n/B)$marked pieces remain.All these contractions preserve rank.W/$E$remaining edges&$S'$retained credits(remove credits on contracted carriers),degree sum gives
+$$
+E=3\xi-3+\sum_v(3-\deg v)\le3(t-n+1)+o(n)+O(n/B),S'\ge S_0-o(n).
+$$
+Only remaining marked pieces,dummy&unmarked private leaves can have pos. deficiency.
+### 7.2 Internal raw arms
+Here$U$denotes designated input regardless of flag order.Expose gate(XOR included)when it has designation&both input arms remain as carriers(including any loops).We show$\sum_{unexposed}\Delta_g=o(n)$.Lost leaves&stems use §7.1,missing designations §3.For twice-used raw$X$absorbed at$g$,only other input$U$can be designated.Internal$X$costs zero&retained designated arm costs$H(U\mid X)$.Count copy carrier to other consumer separately.
+For earlier owner$g$,group all raws by first native use,w/ groups$A_i$of size ≤ two&preceding raws$P_i$.Other operand:determined by$P_i,A_i\setminus\{X\}$.So
+$$
+\Delta_g\le I(U;X)\le 1-H(X\mid P_i,A_i\setminus\{X\})\le |A_i|-H(A_i\mid P_i).
+$$
+Summing costs ≤ twice mode deficit.Later owner has earlier private recipient$h$w/ private raw$Y$,outside$o(n)$double-private exceptions.All but$o(n)$raws have biases in$[1/4,3/4]$by deficit.Nonlinear$h$:marked(arm from$X$remains)&masked w/ prob. ≥$1/4$,so only$O(k)$such recipients occur.For affine$h$use chart$(X,Y)\mapsto(X,X+Y+\epsilon)$for all these disjoint pairs.In this chart replace$h$by second coordinate,so$X$:first needed at later owner.Apply same first-use estimate in this chart.This estimate leaves physical owners&carriers unchanged.
+### 7.3 Directional costs
+For fixed direction charge ordinary incoming crossing its carrier cost&zero otherwise.At exposed gate set
+$$
+j=H(U,V),a=H(U\mid V),b=H(V\mid U),
+D_*=\max(a,b,H(Z)),B_*=\max(b,D_*-a),
+$$
+w/$U$designated.For incoming crossing indicators$A_U,A_V$replace charges by
+$$
+(D_*-B_*)A_U+(D_*-a)A_V+(a+B_*-D_*)\mathbf1[A_U\lor A_V].
+$$
+Coeffs:nonneg.&four costs are$0,a,B_*,D_*$.As$j-a=H(V)$,$H(V)-B_*=\min(I,j-D_*)=\Delta_g$(both marginal entropies dominate$I$).For receiver bit$z$&supplier bits$x,y$,three indicators are$z(1-x),z(1-y),z(1-xy)$,submodular by nonpositive mixed differences.Complement all bits for reverse direction.Identified inputs simply restrict state,w/ loop contributing no crossing.On tree their means:bounded by$p_c,p_c,2p_c$.So mean charge is ≤$p_c(a+B_*)$.Other carriers retain their nonneg. costs.Fix mode before cutting.By §1 exists cut w/ both raw counts ≥$(1/2-\beta)n-o(n)$&both directional costs
+$$
+W_{dir}\le(c/3)(E-S'-\sum_{exposed}\Delta_g)+o(n).
+$$
+### 7.4 Deterministic simulation&counting
+Fix mode&cut publicly.Each party knows its own raw bits.Follow fixed native order w/ forks after their producers.Send each crossing bit at its consuming event&evaluate gates at their owners.Owners know absorbed raws initially.Gate&routing events within bag still follow native order.At ordinary gates arrange any incoming transmissions for other operand before designated one.At exposed gate w/ one crossing receiver already knows its local operand.W/ two crossings both suppliers lie on opposite side,which sends just signed output to gate owner,omitting both inputs.Subsequent uses still start at that owner.This fixed schedule works on every input.Output owner announces acceptance.
+For counting,weight each received bit by its mode prob.,cond. on known other operand for designated crossings or exposed single crossings,otherwise unconditional.Use fair law for null conditions&mix every distribution w/ fixed fair weight$\omega>0$.Charge neg. binary log weight.Mean cost of each bit is ≤ its corresponding entropy plus$-\log_2(1-\omega)$,so covered by §7.3 up to this excess.Sums:bounded-coeff combinations of §4's list plus constants,as input pair determines each cond. charge&producer copies cover repeated transmissions.For fixed$\epsilon>0$choose$\omega$sufficiently small,both realized costs are ≤$W_{dir}+\epsilon n$outside$o(1)$mode mass by §4.Each side announces whether its received cost passes.
+Each transcript passing both tests&accepting:accepting rectangle on raw partition.Given announcements so far,each next bit restricts only speaking party's inputs.No mode test:needed.For fixed receiver raws its received bits determine all its sends.Successive receiver distributions:normalized&depend only on this local history.So products of weights sum to ≤ one over possible receive strings,by branching in schedule order.Each passing string has weight ≥$2^{-W_{dir}-\epsilon n}$.Including constant number of announcement bits gives ≤$2^{W_{dir}+\epsilon n+O(1)}$passing transcripts per receiver word.
+Via$(\tilde c_0,\tilde\beta)$from`graph.md`§3.1 w/$\tilde L:=1+(1/2-\tilde\beta)/\tilde c_0>1+(1/2-\beta)/c=:L$,if$t\le(L+d_0-\tau)n$infinitely often for fixed$\tau>0$,credit bound&$3d_0=s_0$give$W_{dir}\le(1/2-\beta-c\tau)n+O(n/B)+o(n)$as$c(L-1)=1/2-\beta$.Fix$B$large enough,both sender raw counts,each ≥$(1/2-\beta)n-o(n)$,exceed their directional costs by$\gamma n$for some fixed$\gamma>0$.Take$\epsilon<\gamma/2$.Assign each passing rectangle to side of size$<K$by §A.3.For each direction&each fixed receiver word possible words on this thin sender side number ≤$K2^{W_{dir}+\epsilon n+O(1)}$.Dividing by sender cube size&summing over both directions&≤$2^{a_0}$modes gives cube fraction$2^{-\Omega(n)}$.But these words cover$1-o(1)$of accepting mass,of cube density$2^{-\delta}$w/$\delta=o(n)$.This:impossible.
+So for each fixed$\tau>0$eventually$t\ge(L+d_0-\tau)n$.Set$\tau=\zeta/6$.As$n/N\to1$,eventually$n/N\ge(L+d)/(L+d+\zeta/6)$,so original circuit has ≥$(L+d+\zeta/6)n\ge(L+d)N$gates at every sufficiently large int. length.This proves empty remainder&so projected liminf.`cy`$n\ge-264$,`az`mid$b<144$($f<60$),$ez=g//3200$(nonneg./finer terms,Ranges):GoJackzi reclaim47 on reclaim46 71a6c404.Replay split$112\to88$(rows$[-84,88)$/$[88,264)$,EXPECTED regenerated,combined sums unchanged;reclaim47 first phase hosted-timeout):GoJackzi reclaim47b.`cy`$bg\ge0$all rows(same formula,Ranges):GoJackzi reclaim48 on reclaim47b eea9c336.
