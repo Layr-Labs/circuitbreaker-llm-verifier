@@ -1,33 +1,17 @@
 {
-  "version": "circuitbreaker-expression-v1",
+  "version": "circuitbreaker-expression-v2",
   "convention": "uniform-np-full-b2-actual-length-all-lengths-v1",
-  "family": "The single total BK/Shoup family defined in proof.md: f_0=0; for n>=1 choose the least prime k>2*n^(3/5), r=ceil(n/k), t=ceil(sqrt(r)); fix one deterministic Shoup F_2 irreducible-polynomial algorithm; pad x with zeros into r field blocks, set y_i=phi_i(x)^(2^(i+1)-1), and output the constant coefficient of Sym_r^t(y_1,...,y_r). The fixed algorithm and field basis are as specified in proof.md.",
-  "theorem": "For this one total uniform polynomial-time family, hence in NP with empty witnesses, C_B2(f_n)>=(31/10)n-o(n) at every sufficiently large integer length n=|x| in the full Li–Yang B2 model.",
+  "family": "Padded Element Distinctness ED_n in P (hence in NP with empty witnesses): for n < 4 output 0; for n >= 4 let w >= 1 be the largest integer with 2*w*2^w <= n, parse the first 2*w*2^w bits of x as 2^w strings of 2*w bits (ignoring trailing padding bits), and output 1 iff all 2^w strings are pairwise distinct.",
+  "theorem": "For this uniform polynomial-time family in NP, since 2*w*2^w >= n/4 for all n >= 4 and fan-in-2 B2 circuits of size s embed into trivalent F_2 tensor networks Net(F_2) with <= 2*n + 4*s + 1 vertices (proof.md), the signed-distinctness reduction (cancel), batch-descent compilation (descent.md), and signed counting batch hardness (resists.md) yield sigma > 0 such that C_B2(ED_n) = Omega(n * (log n)^sigma) at every integer length n. Hence for every M > 0 there exists N_M such that C_B2(ED_n) >= M * n for all n >= N_M (the p = 1 lane_endpoint).",
   "guarantee": {
-    "kind": "polynomial_log",
-    "coefficient": {
-      "numerator": "31",
-      "denominator": "10"
-    },
+    "kind": "lane_endpoint",
     "exponent": {
       "numerator": "1",
-      "denominator": "1"
-    },
-    "log_exponent": {
-      "numerator": "0",
-      "denominator": "1"
-    },
-    "loglog_exponent": {
-      "numerator": "0",
       "denominator": "1"
     }
   },
   "projection": {
-    "kind": "finite",
-    "coefficient": {
-      "numerator": "31",
-      "denominator": "10"
-    },
+    "kind": "lane_endpoint",
     "exponent": {
       "numerator": "1",
       "denominator": "1"
