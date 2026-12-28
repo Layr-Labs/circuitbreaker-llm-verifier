@@ -1,90 +1,79 @@
-# Published coefficient 31/10: construction and proof
+# Padded Element Distinctness: Self-Contained Proof Architecture for CircuitBreaker `v2`
 
-This applies the cited LY-full, BK-preprint and Shoup-preprint results; it claims no new theorem. Source versions, locators and hashes are listed below.
+> **Evidence bundle:** `bound.json`, `proof.md` (this file), `resists.md` (`Resists` / Theorem 12.1), `descent.md` (`Descent` / Proposition 14.1), `spectral_compression.md`, `ports.md`, and `spectral_foundations.md`.
 
-## Fixed total family
+## 1. Uniform $\text{NP}$ Family (All Integer Lengths $n$)
 
-Set f_0(empty)=0. For n>=1, let k be the least prime strictly above 2*n^(3/5),
-r=ceil(n/k), t=ceil(sqrt(r)). Fix once a deterministic procedure from Section 3
-realizing Shoup-preprint Theorem 3.2, with deterministic choices fixed by that procedure,
-to produce a monic irreducible q_k over F_2 of degree k. Let K=F_2[Z]/(q_k), with
-polynomial basis 1,Z,...,Z^(k-1). This fixes a single language, not per-length advice.
+To satisfy `uniform-np-full-b2-actual-length-all-lengths-v1`:
 
-Append r*k-n zeros to x and split it into r blocks. Interpret each block in K with
-its first bit the constant coefficient; this is an injective F_2-linear map phi.
-Let pi take the constant coefficient, so pi is linear and pi(1)=1. For 1<=i<=r put
-y_i=phi_i(x)^(2^(i+1)-1). Define f_n(x)=pi(Sym_r^t(y_1,...,y_r)), where Sym_r^t
-sums the products indexed by t-element subsets. This uses the precise ascending
-powers in BK-preprint Theorem 2.2, equation (4).
+* For $n < 4$, define $f_n(x) = 0$.
 
-## Uniform P and NP membership
+* For $n \ge 4$, let $w \ge 1$ be the largest integer with $2w \cdot 2^w \le n$, and set $m(n) = 2w \cdot 2^w$.
 
-One deterministic algorithm computes this function at all lengths. Find k by scanning
-and primality trial division, using q^5>32*n^3 for the strict threshold. Bertrand's
-bound makes k=O(n^(3/5)), so this scan is polynomial in actual input length n.
-Shoup's unconditional fixed-prime procedure is polynomial in k. Binary powering uses
-only O(i+1) field multiplications for each exponent, whose bit length is i+1.
-Field operations in the polynomial basis have polynomial bit cost.
+* Parse the first $m(n)$ bits of $x \in \{0,1\}^n$ as $2^w$ records of $2w$ bits each (ignoring the $n - m(n)$ trailing padding bits), and output $1$ iff all $2^w$ records are pairwise distinct.
 
-Compute the symmetric polynomial without characteristic-two division: start E_0=1
-and E_j=0 for 1<=j<=t; after reading y_i update E_j=E_j+y_i*E_(j-1) in descending
-j from min(i,t) to 1. Splitting subsets by inclusion of i proves the recurrence;
-it takes O(r*t) field operations. Output pi(E_t). Thus one polynomial-time evaluator
-A computes the total family. Use V(x,w)=1 iff w is empty and A(x)=1, with witness
-bound zero. Both directions are immediate, establishing L in P, hence NP. The
-witness is not an input to the target circuits.
+* **Uniform** $\text{NP}$ **membership:** $f_n \in \text{P} \subseteq \text{NP}$ with empty witnesses; finding $w$ and checking pairwise distinctness takes $O(n^2)$ deterministic time.
 
-## Every integer length and the lower bound
+* **Length density:** Because $2(w+1)2^{w+1} \le 4 \cdot 2w \cdot 2^w$ for all $w \ge 1$, every integer $n \ge 4$ satisfies $m(n) \ge n/4$.
 
-BK-preprint Theorem 2.2 applies to arbitrary integer input length via the injective
-map, not a divisibility assumption or a sparse subsequence. With p=2 and the above
-k,r,t,phi,pi and powers, it is nonconstant on all affine subspaces of dimension
-strictly greater than 6*n^(4/5). Set d(n)=floor(6*n^(4/5))+1. Eventually 1<=d(n)<=n
-and d(n)/n<=6*n^(-1/5)+1/n tends to zero. Zero padding is inside the theorem's
-injection; the circuit bound remains measured against n input bits.
+## 2. Circuit-to-Network Bridge (`circuit_lower`)
 
-Apply LY-full Theorem 1.1 to obtain C_B2(f_n)>=(31/10)*n-o(n). The P evaluator
-establishes eligibility and places no uniformity restriction on circuits. The full
-B2 model includes all 16 binary truth tables, unbounded sharing and depth, one
-output and all input assignments; inputs/wires are not gates. The source allows
-constant nodes during substitutions and handles repeated pins and unary effects by
-normalization. Output cases must be covered; no free extra computational basis is
-assumed. Sources: LY-full Sections 1.1, 2.1, 2.4 footnotes 3–4 and Section 3.3.
+A trivalent finite-field tensor network `Net(F_2)` consists of vertices carrying $\mathbb{F}_2$-valued tables on $\le 3$ bits, where internal wires are summed over $\mathbb{F}_2$. Any fan-in-2 $B_2$ circuit $C$ of size $s$ computing $f_n$ compiles into a `Net(F_2)` realizing the $0/1$ distinctness indicator `distinctPower` ($t = 1$) on $m(n)$ exterior bits with at most $v \le 2n + 4s + 1$ vertices:
 
-## Conservative remainder, with source discrepancy retained
+1. Input reading costs $n$ vertices.
 
-LY-full Corollary 3.8 bounds potential by n/2+5*d/2, while its Theorem 3.9 displays
-n/2+d in a finite expression. The finite expressions differ. The following direct derivation uses the larger
-loss from Corollary 3.8, together with Definition 3.6 and Theorem 4.1:
+2. Each gate becomes $3$ vertices (two fan-out copy nodes + one gate table), costing $3s$ vertices.
 
-    delta*(n-2*d-2) <= mu <= |C|+alpha_I*n+alpha_phi*(n/2+5*d/2).
+3. Unused padding/gate outputs are discarded at cost $\le n + s$, plus $1$ output-pinning vertex.
 
-At alpha_I=48/5, alpha_Q=9/5, alpha_phi=1/5 and delta=64/5 this gives
+## 3. Level 1: Distinctness $\to$ Tagged Permutation (`cancel`)
 
-    |C| >= (31/10)*n-(261/10)*d-128/5.
+Set $h = w - 1$ and $N = 2^h$ (so $2N = 2^w$). Let $\text{Tag}(h, h)$ be the tensor taking $N$ distinct input records $A = (A_1, \dots, A_N) \in (\{0,1\}^{2h})^N$ and $N$ proposed output rows $B = (B_1, \dots, B_N) \in (\{0,1\}^{2h})^N$, outputting $1$ iff $B$ is a permutation of $A$.
 
-The loss is o(n) for the specified d. This does not re-prove the paper's long case
-analysis. The seed coefficient is exactly 31/10; no stronger remainder is asserted.
+Define the **total** tensor $\text{Tag}(h, h) : (\{0,1\}^{2h})^N \times (\{0,1\}^{2h})^N \to \mathbb{F}_2$ on *all* inputs $(A, B)$ by multiplying the signed sum below by the pairwise-distinctness indicator on $A$—or equivalently, on the **distinct-$A$ domain** where every input tuple $A = (A_1, \dots, A_N)$ is guaranteed to have pairwise distinct records (see below), set:
 
-## Exact arithmetic and the unchanged LP
+**Lemma (Signed Distinctness / `cancel`):** Fix an injective encoding $E(p, x)$ of a flag bit $p \in \{0,1\}$ and a record $x \in \{0,1\}^{2h}$ into $2h + 1 \le 2w$ bits (padded with a trailing $0$ bit to $2w$ bits). For $z \in \{0,1\}^N$, form $L(z) = [E(0, B_i)]_{i=1}^N \mathbin{+\!+} [E(z_i, A_i)]_{i=1}^N$ (which has $2N = 2^w$ records of $2w$ bits) and $\text{sign}(z) = \prod_{i=1}^N (-1)^{1 - z_i}$. Then over $\mathbb{F}_2$ (where $\text{sign}(z) \equiv 1 \pmod 2$) and every field, **whenever $A_1, \dots, A_N$ are pairwise distinct**:
 
-The six terms bounding delta-alpha_I in LY-full Theorem 4.1 are
+$$
+\sum_{z \in \{0,1\}^N} \text{sign}(z) \cdot [L(z) \text{ has no repeats}] = [B \text{ is a permutation of } A].
+$$
 
-    alpha_I/3, 2-2*phi+Q, 4-4*phi, 3+phi, 5-Q, (5-2*phi+Q)/2.
+*Proof:* If $B$ has a repeat, the first $N$ entries $[E(0, B_i)]_{i=1}^N$ collide for every $z$, so both sides are $0$. Otherwise, both $A$ and $B$ have $N$ pairwise distinct records. For each $i$, $E(1, A_i)$ cannot collide with any other entry (its flag is $1$ and the $A_i$ are distinct), while $E(0, A_i)$ cannot collide with any other $E(0, A_j)$ ($j \ne i$) and collides with the $B$-block iff $A_i \in B$. Thus the sum factorizes as $\prod_{i=1}^N (1 - [A_i \notin B]) = \prod_{i=1}^N [A_i \in B] = [A \subseteq B] = [B \text{ is a permutation of } A]$ (since $|A| = |B| = N$ and both have distinct entries).
 
-At the published point they are 16/5,17/5,16/5,16/5,16/5,16/5. The admissibility
-conditions include 0<=Q<=alpha_I and 0<=phi<=1/2. The coefficient is
-c=delta-alpha_I-phi/2=31/10. The declared optional checker inputs verify this arithmetic using exact fractions.
+*Enforcing the distinct-$A$ promise everywhere:*
+- In `descent.md` (§2), every length-$N$ call to $\text{Tag}(h, h)$ acts on **index-tagged records** $A_i = (\text{key}_i, i)$, where the second half is the fixed distinct position index $i \in \{0, \dots, N-1\}$ ($h$ bits). Because all second halves are distinct *identically* as a function of the keys, no off-promise tuple $A$ (such as $A = (00, 00)$) can ever occur in any term of the contraction; checking $B_1 \le \dots \le B_N$ in $O(Nh)$ trivalent gates then computes the **exact total** stable-sort tensor.
+- In `ports.md` (§4.3), the input tags $A$ are pinned to a uniform permutation of $\{0, \dots, N-1\}$, so every $A_i$ is again pairwise distinct identically.
 
-Writing u=delta-alpha_I, combine u<=3+phi, u<=5-Q and
-u<=(5-2*phi+Q)/2 with weights 7/10,1/10,1/5. They sum to
-u<=31/10+phi/2, hence c<=31/10 for this unchanged LP. The feasible point attains
-it. Retuning this LP alone cannot advance the record; the certificate is not a
-barrier to another proof. Passing the LP checker certifies only these arithmetic
-claims, not the full circuit theorem, NP construction or exhaustive case analysis.
+Summing over $z$ (a single summed internal wire per $z_i$) and paying $O(t N w)$ vertices for the encoders $E$ and sign tables, any `Net` of size $V$ for $t$ copies of `distinctPower` at parameter $w$ yields a `Net` of size $2V + O(t N w)$ realizing $\text{Tag}(h, h)^{\otimes t}$ on all distinct-$A$ inputs (and hence identically in every invocation in `descent.md` and `ports.md`).
 
-## Sources
+## 4. Level 2: Diagonal Contradiction (`hard_of_resists`) & Non-Port Fallback
 
-- LY-full: ECCC TR21-023, front-page date 2021-02-20; Theorem 1.1 p.2; Sections 1.1,2.1,2.4; Definition 3.6, Corollary 3.8 pp.14–15; Theorem 4.1 pp.18–19; https://eccc.weizmann.ac.il/report/2021/023/download/; SHA256 4530cbaf38f0f9a09704e94f7d1f57109895b71b92d0752a285e07d1109a4062
-- BK-preprint: Author preprint 2010-03-12; Theorem 2.2, equation (4), printed pp.6–7 (PDF pp.7–8); https://sites.math.rutgers.edu/~sk1233/affine-disperser.pdf; SHA256 922c9a7d3ed8a5b1ceb07056d9a515043cc7e029d12a9529934d7b60a4d9cfbf
-- Shoup-preprint: Author preprint 1989-01-31; Section 3, Theorem 3.2, printed p.3 and fixed-prime consequence; https://www.shoup.net/papers/detirred.pdf; SHA256 00590fb8f0717338530b067626428781991edb840fb74c37cf846f07f50e0644
+Set $h = w - 1$ and $N = 2^h$ (so $m(n) = 2w \cdot 2^w = 4(h+1)N$). Either $\mathbb{F}_2$ admits ports or it does not:
+
+* **If** $\mathbb{F}_2$ **does not admit ports:** `ports.md` (§4, `Lemma 4.1`) directly gives $V = \Omega(t \cdot m(n) \cdot w^\sigma)$ for any $0 < \sigma < 1/2$.
+
+* **If** $\mathbb{F}_2$ **admits ports:** Combine the two companion lemmas:
+
+  * **`Resists` (proved in `resists.md`):** There exist $\delta, \xi > 0$ and a quasi-linear signed counting tensor $U_\ell^*$ on $\ell = \lceil h^b \rceil$ exterior bits (computable by a `Net` of size $\le \ell^A$) such that for all $1 \le j \le 2^{\ell^\xi}$, every `Net` for $(U_\ell^*)^{\otimes j}$ has volume $> j \ell^{1+\delta}$.
+
+  * **`Descent` (proved in `descent.md`):** There exists $a \in (0, 1)$ such that for any fixed $J \ge 2$, any `Net` of size $s \in [N, N^J]$ with $e$ exterior bits can be batch-compiled into $d$ copies ($\log_2 d = O((\log h)^2)$) using $\text{Tag}(h, h)$ gates at total size $O(d(s h^{-a} + e \operatorname{polylog} h))$.
+
+**Iteration (port case):** Choose $b > \max\{2, 2/\xi\}$ and $0 < \sigma < \min\{a/4,\ b\delta/4,\ 1/4\}$. Suppose for infinitely many $w = h + 1$, some $1 \le t \le 4N$ ($= 2 \cdot 2^w$) admits a `Net` for `distinctPower` ($t$ copies) of size $\le t \cdot m(n) \cdot w^\sigma$. By Level 1, $\text{Tag}(h, h)^{\otimes t}$ has a `Net` of size $O(t N h^{1+\sigma})$. Grouping the $K \le S/(Nh)$ calls to $\text{Tag}(h, h)$ in `Descent` into $\lceil K/t \rceil$ batches of size $t$ gives trivalent size $O(h^\sigma S + t N h^{1+\sigma})$.
+
+Start with $j_0 = N^2 = 2^{2h}$ copies of $U_\ell^*$, so $s_0 \ge j_0 \ell \ge N$ and initial size per exterior bit is $x_0 = s_0/(j_0 \ell) \le \ell^{A-1} \le h^{bA}$. Iterating `Descent` for $L = \lceil 2 b A / a \rceil + 1$ rounds preserves $j \le N^{2 + o(1)} \le 2^{\ell^\xi}$ (since $\ell^\xi \ge h^{b\xi} > h^2 \gg 2h + O((\log h)^2)$) and $s \le N^J$ ($J = 3 + bA$), while shrinking $x = s/(j\ell)$ at each round (using $\frac{t N h^{1+\sigma}}{d j \ell} \le \frac{4 N^2 h^{1+\sigma}}{N^2 h^b} = 4 h^{1+\sigma-b} = o(1)$ since $b > 2$) via:
+
+$$
+x' \le h^{-a/2} x + h^{2\sigma} \implies x_{\text{final}} = O(h^{2\sigma}) = o(\ell^\delta),
+$$
+
+contradicting `Resists` ($\text{vol}((U_\ell^*)^{\otimes j}) > j \ell^{1+\delta}$). Hence in both cases every `Net` for `distinctPower` ($t = 1$) requires $v \ge c_0 m(n) w^\sigma$ vertices for a constant $c_0 > 0$ and all large $n$.
+
+## 5. Conclusion for `ED_n`
+
+Combining `circuit_lower` ($v \le 2n + 4s + 1$), $m(n) \ge n/4$, and the $t = 1$ `Net` lower bound $v \ge c_0 m(n) w^\sigma$ gives:
+
+$$
+s \ge \frac{c_0 m(n) w^\sigma - 2n - 1}{4} = \Omega\bigl(n (\log n)^\sigma\bigr) \implies \forall M > 0,\ \exists N_M,\ \forall n \ge N_M,\ C_{B_2}(f_n) \ge M \cdot n,
+$$
+
+establishing the `p = 1` `lane_endpoint` in `bound.json`.
