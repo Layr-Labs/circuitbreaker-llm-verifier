@@ -1,0 +1,248 @@
+"""Open-edge supplement to proof A.4(centre credit).
+Take an edge(a,b),0<a<1, -2<b<0.At b require a witnessed
+one and a closed arm(D)on its other branches.This has weighted
+probability I(a,b),extending graph §10 here(only the two
+side tests,not yet b's bit).At a require a witnessed one at x and a
+negative incoming trit from z,x>z,or the swap,z=s(a)-b-x.By the
+same conditional density identity,its probability times W(b,a)is
+  2 gamma^2 integral_{x>z} B(a,x) [W(1-U)](a,z)dx.
+In B restrict both child arguments to positive for a lower bound.
+Tests use depth L incoming trits and are independent across the edge
+given its modes.Both raw sends are nonpositive(closed arm sends -1).
+If updated sends at L+1 remain nonpositive,both vertices are zeros
+using these sends;each has a one neighbour.Thus b is a centre with
+one positive-coordinate zero neighbour a and one negative-coordinate
+zero neighbour,disjoint from the two-negative case in A.4.Sum over
+three choices of the unique a.Replacing updated sends by depth L
+costs o(1)as L grows by graph §2;use strict slack before §3.1.
+arm computes latter integral at scale P like D,using d-blocks and
+2mx_left >= Rf(i+d)+1-mb_left for block i of a.With j=m(b_left+x_left),
+mz lies between Rf(i)-2d-j and Rf(i+d)+1-j;write
+a=Rf(i)-2d-j,b=Rf(i+d)-j,so mz in
+[a,b+1]. win uses zero across zero or beyond stored negative
+range;else take minimum mass minus U control
+(difference before minimum)over all possible four-by-four
+stencils in graph §5:on the negative side(b<0)the reflected
+stencil index floor((-mz)/32)ranges over the slice starting
+at (-b-1)//32(mz<=b+1),and on the positive side(a>=0)the
+stencil index floor(mz/32)ranges over the slice ending at
+(b+1)//32 inclusive.Subtract 93,clip and floor to scale P.
+This bounds W(1-U)by convexity and same uniform error
+as §9.Stencil-coverage correction:the inherited slice
+starts (-b)//32(negative)and end b//32(positive)omitted
+one required stencil when -b was divisible by 32(example
+i=16,j=168,a=-51,b=-32:only gs[0][1] was taken,omitting
+gs[0][0] required for mz in (-32,-31];the gap identified in
+the rejection of GoJackzi b1b70400)and at the endpoint
+mz=b+1 when b%32=31.The widened slices above cover every
+stencil;widening only lowers each win minimum,so all
+credits below are conservative corrected values and no
+score from uncorrected stencil is claimed.
+clip caps I and arm by 5120000000000000000000000000000000000000000000000000000/536151693091984015325704658805907302100901382113837612617 and 48828125000000000000000000000000000000000000000000000000/273979625049370755747673807777949231798505726293374433031 times lower bounds for their W:
+v bounds m|second-r first+T| over the box by endpoint monotonicity
+(10000 guard as in kernel).Hence probability bounds
+l,r after dividing by true W satisfy l<=5120000000000000000000000000000000000000000000000000000/536151693091984015325704658805907302100901382113837612617,r<=48828125000000000000000000000000000000000000000000000000/273979625049370755747673807777949231798505726293374433031.If failure masses
+(raw nonpositive to positive)are u,v conditionally,independence gives
+at least(l-u)_+(r-v)_+ >= lr-(48828125000000000000000000000000000000000000000/273979625049370755747673807777949231798505726293)u-(25600000000000000000000000000000000000000000000/2680758465459920076628523294029536510504506910569)v.By graph §3,failure probability
+is at most |e|+R.The rectangle lies inside radius 5(graph §1).
+Thus from three times integral of lr(opened with its factor)
+subtract 48828125000000000000000000000000000000000000000000000000/91326541683123585249224602592649743932835242097791477677 times the negative-row |e|+R integral bound and 15360000000000000000000000000000000000000000000000000000/536151693091984015325704658805907302100901382113837612617 times the
+nonnegative-row one(interior charges 4 and 6,counting from 1).
+"""
+from array import array
+from fractions import Fraction as R
+from functools import cache as ic
+from math import sumprod
+import sys
+def flip(law,cert):
+ E,ROOT,T,PI,GAM,expneg,a8=(cert[k] for k in ('E','ROOT','T','PI','GAM','expneg','a8'))
+ n=384;Z=n;N=7*n//2+Z;X=3*n//2;Nx=X+7*n//2;a8(sys.byteorder=='little','e18')
+ def vec(v,w):
+  if w==8:return int.from_bytes(array('Q',v).tobytes(),'little')
+  b=array('Q',v).tobytes();o=bytearray(w*len(v))
+  for r in range(w):o[r::w]=b[r::8]
+  return int.from_bytes(o,'little')
+ def arr(t,l,w):
+  b=t.to_bytes(w*l,'little');o=bytearray(8*l)
+  for r in range(w):o[r::8]=b[r::w]
+  return array('Q',o)
+ A=[]
+ for j in range(-19,45):
+  v=law[j,1][1][:75]
+  for _ in range(4):v=[q for a,b,c in zip(v,v[1:],v[2:])for q in((a+b)//2,(a+6*b+c)//8)]+[(v[-2]+v[-1])//2]
+  A.append([min(a+4*b+c,4*b+2*c,2*b+4*c,b+4*c+e)//6 for a,b,c,e in zip(v,v[1:],v[2:],v[3:])])
+ l=len(A[0]);a8(0<=min(map(min,A))and max(map(max,A))<1<<31,'e21');o=int.from_bytes(b'\1\0\0\0\0'*l,'little');v=[vec(r,5)for r in A];o39=o*(2**39-1);o37=o*(2**37-1)
+ for _ in range(4):
+  w=[]
+  for a,b,c in zip(v,v[1:],v[2:]):w+=(a+b)>>1&o39,(a+6*b+c)>>3&o37
+  v=w+[(v[-2]+v[-1])>>1&o39]
+ def mn(a,b,o,s):t=a-b;u=(t>>s)&o;m=(u<<s+1)-u;return b^((a^b)&m)
+ # Stream x rows.
+ def mk(v):
+  bias=o*(131072-556);mask=o*131071;nz=mask
+  def halves():
+   for a,b,c in zip(v,v[1:],v[2:]):
+    yield(a+b)>>1&o39
+    yield(a+6*b+c)>>3&o37
+  it=halves();a,b,c=next(it),next(it),next(it)
+  for e in it:
+   m=mn(mn(a+4*b+c,4*b+2*c,o,39),mn(2*b+4*c,b+4*c+e,o,39),o,39)
+   u=(m+bias)>>17&mask
+   yield u-((u+nz)>>17&o)
+   a,b,c=b,c,e
+ rv=mk(v);off=-(2*E-ROOT)*n*T.numerator//T.denominator;Rf=lambda j:(2*ROOT*j+off-10000)>>80;S=4406586;c=(E<<72)//(2*(ROOT+1)*S*n*1536);oN=int.from_bytes(b'\1\0\0\0\0\0\0\0'*N,'little');m32=oN*(2**32-1);o30=oN*(2**30-1);o22=oN*(2**22-1);flat=array('I')
+ def mn2(a,b,oN=oN):
+  u=((a-b)>>63)&oN;m=(u<<64)-u;return b^((a^b)&m)
+ KB=int.from_bytes((b'\1'+b'\0'*15)*1000,'little');KB=(KB*((1<<127)-740000000001),KB<<127)
+ # Crop square.
+ def kwin(xx,h0,Wm,mw):
+  if h0<0:return ((xx&((1<<(40*max(Wm+h0,0)))-1))**2<<-40*h0)&mw
+  t=max(0,h0-(xx.bit_length()+39)//40+1);y=xx>>40*t
+  return(y*y >>(40*(h0-2*t)))&mw
+ w=lambda t:t-1 if t>0 else 0;K2=(ROOT-E)*n*T.numerator//T.denominator-10000
+ del A
+ for r0 in range(Nx):
+  xx=next(rv);xr=arr(xx,l,5);a8(max(xr)<1<<16 and sumprod(xr,xr)<1<<40,'norm');j=r0-X;F=Rf(j);G=Rf(j+1);h0=(F-1-Z)//2;h1=(G+3+N-Z)//2;Wm=h1-h0;kw=kwin(xx,h0,Wm,(1<<40*Wm)-1);b=kw.to_bytes(5*Wm,'little');oo=bytearray(16*Wm)
+  for rr in range(5):oo[rr::16]=b[rr::5]
+  Kx=int.from_bytes(oo,'little');a8(Wm<=1000 and(Kx+KB[0])&KB[1]==0,'Kmax');K=Kx+(Kx<<65)+(Kx<<128)
+  Y=2*ROOT*j+off;a8(2<=G-F<=3,'node');p=Y-F*E;q=Y+2*ROOT-G*E;d=G-F;V=K>>64*((F-1)&1);F1=V>>64;F2=F1>>64;G0=V>>64*d;G1v=G0>>64;wx,w1x,wu,w1u=w(p*S>>80),w((E-p)*S>>80),w(q*S>>80),w((E-q)*S>>80);U=w1x*V+wx*F1;Uq=w1u*G0+wu*G1v;SV=S*V;mnv=mn2(mn2(mn2(U,SV>>64),mn2(U>>64,Uq)),mn2(SV>>64*(d+1),Uq>>64));qs=w((E-p)**2*S>>161)*F1+(w((E*E-p*p)*S>>161)+(S>>1)*(d-2))*F2+((S>>1)*(d-2)+w(q*(2*E-q)*S>>161))*G0+w(q*q*S>>161)*G1v+mnv;cell=((((qs>>32)&m32)*c+(((qs&m32)*c>>32)&m32))>>33)&(o30);b=((cell>>8)&o22).to_bytes(8*N,'little');oo=bytearray(4*N)
+  for rr in range(4):oo[rr::4]=b[rr::8]
+  if not r0%2:prev=int.from_bytes(oo,'little')
+  else:flat.frombytes((prev+int.from_bytes(oo,'little')).to_bytes(4*N,'little'))
+ del rv,v
+ # Mesh coords.
+ from operator import add
+ Q=3<<18;gamma=R(GAM-2,E);pi=R(PI+2,E)
+ P=1<<29;scale=1<<29;d=4;h=2;B=2*n;H=7*n//2;D=[]
+ a8(B%d==d%h==H%h==n%d==0,'tiling')
+ a8(all(Rf(i)==(2*ROOT*i+off+10000)>>80 for i in range(-N,4*n+1)),'floors')
+ W=[max(0,(expneg(-(-E*j*j//(4*n*n)))-2)>>51)for j in range(11*n)]+[0]*(10*n)
+ @ic
+ def weights(k,width,rem):
+  return [W[max(t+2*k,-t+width)]for t in range(-8*n+rem,14*n+rem,k)]
+ def kernel(i,k,width,j):
+  v=(3*ROOT*i//2+K2)//E
+  high=(3*ROOT*(i+width)//2+K2+20000)//E+1
+  u=j-v
+  return weights(k,high-v,u%k),(u+8*n)//k
+ def column(i):
+  return flat[Z-1-i::N].tolist()
+ def sq(row):
+  a8(max(row)*sum(row)<1<<64,'square')
+  return int.from_bytes(array('Q',row).tobytes(),'little')**2
+ def buf(x,m):return array('Q',x.to_bytes(8*m,'little')).tolist()
+ def group(c):return list(map(add,c[::2],c[1::2]))
+ gain=2*gamma**2*P/(n*Q*scale);top,bot=gain.as_integer_ratio()
+ for i in range(-H,0,h):
+  r=list(map(min,*(group(column(j))for j in range(i,i+h))))
+  L=len(r);row=[];K,o=kernel(i,d,h,-B-X);t=Rf(i+h)+1+B;u=X//d
+  # x>=0 cutoff.
+  width=B//d;positive=r[u:];length=len(positive);shift=max(0,-(-t//d))
+  vecK=[0]*shift+K[o+u+shift:o+L+width-1]
+  a8(max(vecK)*sum(positive)<1<<64,'band')
+  conv=buf((vec(positive[::-1],8)*vec(vecK,8)>>64*(length-1))&((1<<64*width)-1),width)
+  lo=next((j for j,z in enumerate(r[:u])if z),u)
+  for k in range(width):
+   p=max(lo,u-(-t//(2*d)))
+   y=conv[k]+(sumprod(r[p:u],K[o+p:o+u])if p<u else 0)
+   row.append(y*top//bot)
+   t-=d;o+=1
+  D.append(row)
+ # Positive arm.
+ arm=[]
+ @ic
+ def knots(g):
+  gs=[]
+  for side in range(2):
+   raw=[]
+   for v0 in range(g-1,g+3):
+    L=law[v0,side];raw.append([x-y for x,y in zip(L[0],L[2])])
+   u=list(map(min,*raw));gs.append([max(0,(min(u[j:j+4])-93)>>1)for j in range(len(u)-3)])
+  return gs
+ for i in range(0,Z,d):
+  gs=knots(i//(n//12));low=Rf(i)-2*d;high=Rf(i+d);r=list(map(min,*(group(column(j))for j in range(i,i+d))))
+  def win(j):
+   a=low-j;b=high-j
+   if b<0:return min(gs[0][(-b-1)//(n//12):(-a)//(n//12)+1] or [0])if -a<len(gs[0])*(n//12)else 0
+   if a>=0:return min(gs[1][a//(n//12):(b+1)//(n//12)+1])
+   return 0
+  e=Rf(i+d)+1+B;G=[win(-B-X+j*d)for j in range(B//d+len(r))];row=[]
+  for k in range(B//d):
+   p=X//d-(-e//(2*d));y=sumprod(r[p:],G[p+k:k+len(r)])if p<len(r)else 0
+   row.append(y*top//bot);e-=d
+  arm.append(row)
+ # Oriented edge.
+ J=[list(map(min,*D[i:i+d//h]))for i in range((H-B)//h,H//h,d//h)]
+ pair=sum(sumprod(row,col)for row,col in zip(J,zip(*J)))*R(d*d,n*n*P*P)/(8*pi)
+ # Directed supports.
+ Fd=4*n;support=[]
+ for i in range(-B,0,d):
+  r=list(map(min,*(group(column(j))for j in range(i,i+d))))
+  row=[u[(i+B)//d]for u in D]
+  e=(Rf(i)+Fd+X-2*d+H)//h;f=(Rf(i+d)+Fd+X+H)//h
+  y=[min(row[e-j:f-j+1])if e-j>=0 and f-j<len(row)else 0 for j in range(0,(len(r)+(Fd+Z)//d-1)*d//h,d//h)]
+  a8(max(y)*sum(r)<1<<64,'supports')
+  conv=buf((vec(r[::-1],8)*vec(y,8)>>64*(len(r)-1))&((1<<64*((Fd+Z)//d))-1),(Fd+Z)//d)
+  support.append([k*top//bot for k in conv])
+ # Free branch.
+ sm=0;prob=[0];t1,t2=(2*gamma/n).as_integer_ratio()
+ for j in range(1,5*n+1):
+  sm+=W[(ROOT*j>>80)+1];prob.append(sm*t1//t2)
+ bridge=0
+ for i in range(-Fd,0,d):
+  row=[u[(i+Fd)//d] for u in support];M=buf(sq(row),2*len(row));K,o=kernel(i,d,d,-2*B)
+  z=(Rf(i+d)+1+2*B);width=(2*E*i+2*n*E*T.numerator//T.denominator-3*ROOT*z-40000)//(4*E)
+  ww=[prob[min(5*n,max(0,(width*E+(3*ROOT*d*k//4))>>80))] for k in range(len(M))]
+  bridge+=sumprod(M,map(lambda u,v:u*v>>29,ww,K[o:o+len(M)]))
+ gain2=bridge*3*d**3*gamma/(8*pi*n**3*P**3)
+ # Open-edge ends.
+ opened=0;ac=R(273979625049370755747673807777949231798505726293374433031,48828125000000000000000000000000000000000000000000000000);iclip=R(536151693091984015325704658805907302100901382113837612617,5120000000000000000000000000000000000000000000000000000)
+ step=ROOT*d//2
+ def clip(i,j,table,div):
+  y=E*j-ROOT*i//2+n*E*T.numerator//T.denominator
+  v=(max(y+E*d,step-y)+E+10000)>>80
+  return min(table,W[v]//div)
+ for u,row in enumerate(support):
+  for k,r in enumerate(arm):
+   i,j=d*k,d*u-B
+   opened+=clip(i,j,row[Fd//d+k],iclip)*clip(j,i,r[u],ac)
+ op=3*opened*d*d/(8*pi*n*n*P**2)
+ del support,arm
+ # Two supported branches: T(parent,b)at a bare vertex b
+ fork=[];squares=[];Rn=H//h
+ top1,bot1=(gamma*h/(n*P)).as_integer_ratio()
+ for i in range(-B,0,d):
+  row=[u[(i+B)//d]for u in D];M=buf(sq(row),2*Rn)
+  squares.append(array("Q",M))
+  e=(Rf(i)-d+B)//h+2*Rn-1
+  f=-(-(Rf(i+d)+1+B)//h)+2*Rn-1
+  fork.append([min(M[e-j:f-j+1])*top1//bot1 if 0<=e-j and f-j<len(M)else 0 for j in range(0,B//h,d//h)])
+ A=C=extra=0
+ # Disjoint pairs.
+ for i in range(-H,0):
+  r=column(i);m=X//2;left=r[:m];right=r[m:]
+  first=next((k for k,x in enumerate(left)if x),m);left=left[first:]
+  a8(2*max(r)*sum(left)<1<<64,'pairs')
+  L=int.from_bytes(array('Q',left).tobytes(),'little');U=int.from_bytes(array('Q',right).tobytes(),'little')
+  k=max(0,-(-(Rf(i+1)+1+X)//2)-first);cross=(L*U)<<1
+  z=buf(L*L+((cross>>(64*k))<<(64*(k+len(left)))),2*len(left)+len(right))
+  K,o=kernel(i,2,1,-2*X+first*4);A+=sumprod(z,K[o:o+len(z)])
+  if i>=-B:
+   if i%d==0:
+    row=[u[(i+B)//d]for u in D];M=squares[(i+B)//d].tolist()
+    leg=[v for u in fork for v in [u[(i+B)//d]]*2]
+    a8(sum(leg)*max(row)<1<<64,'fork')
+    Tm=buf(vec(row,8)*vec(leg,8),len(leg)+len(row))
+    aa=list(map(min,Tm,Tm[1:],Tm[2:],Tm[3:]))+[0]*X
+    bb=list(map(min,aa,aa[1:]))
+    a=list(map(min,M,M[1:],M[2:],M[3:]))+[0]*X
+    b=list(map(min,a,a[1:]))
+   minima=a if(Rf(i+1)+2)//2-Rf(i)//2<=2 else b
+   end=(Rf(i)+X-2)//2+len(M);a8(0<end<=len(minima),'range')
+   l=min(end,Nx//2);C+=sumprod(r[:l],minima[end-l:end][::-1])
+   mm=aa if minima is a else bb
+   e=end-Rn+len(leg);l=min(e,Nx//2);a8(0<e<=len(mm),'fork range')
+   extra+=sumprod(r[:l],mm[e-l:e][::-1])
+ return [A,C,extra,bridge,opened],[3*gamma**3*A/(8*pi*n**3*Q**2*scale),
+                     3*gamma**2*C*h/(8*pi*n**3*Q*P**2),
+                     6*gamma**2*extra*h/(8*pi*n**3*Q*P**2),gain2,pair,op]
